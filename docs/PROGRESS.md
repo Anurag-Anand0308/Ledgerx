@@ -1,0 +1,107 @@
+# Project Progress — LedgerX
+
+> This file serves as persistent project memory across sessions. Keep it updated at the end of every major milestone.
+
+---
+
+## Current Status
+
+- **Current Phase:** Phase 2 Complete → Ready for **Phase 3: Financial Reliability**
+- **Current Step:** Phase 2 complete (46/46 tests passing) — awaiting approval for Phase 3, Task 1 (Flyway `V3` + Idempotency Key Gate)
+- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction` (state machine, mock gateway, deposits, withdrawals, P2P transfers, filtered history), Flyway `V1`–`V2`
+- **Last Updated:** 2026-12-25
+
+---
+
+## Workspace Inspection Findings
+
+- **Directory:** `d:\pojects\23 dec`
+- **Existing Files:** Empty workspace (no code, git repo, Maven/Gradle config, Docker files, or docs existed prior to Phase 0 docs).
+- **Environment Check:**
+  - `java`: Found at `C:\Program Files\Java\jdk-25.0.5.1` (**JDK 25**, no JDK 21 installed)
+  - `git`: Found at `C:\Program Files\Git\cmd\git.exe` *(not on sandbox shell PATH)*
+  - `docker`: Found at `C:\Program Files\Docker\Docker\resources\bin\docker.exe` *(Docker Desktop installed — will run PostgreSQL 16 & Testcontainers)*
+  - `node` / `npm`: Found on PATH
+  - `mvn`: Not on PATH — we will include **Maven Wrapper (`mvnw.cmd`)** in `ledgerx-backend/`
+
+---
+
+## Completed Tasks
+
+- [x] Inspected project workspace (`d:\pojects\23 dec`)
+- [x] Reviewed FR-01 through FR-16 and identified gaps, ambiguities, and risks
+- [x] Separated MVP scope (Phases 1–3) from Advanced features (Phase 4+)
+- [x] Drafted Software Requirements Specification ([SRS.md](SRS.md)) with measurable NFRs and consistency model
+- [x] Drafted incremental roadmap ([ROADMAP.md](ROADMAP.md))
+- [x] Drafted initial proposed ADRs ([ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md))
+- [x] Created placeholder templates for `HLD.md`, `LLD.md`, `DATABASE_DESIGN.md`, `API_SPECIFICATION.md`, and `TESTING.md`
+- [x] Created root `README.md`
+- [x] Resolved and accepted `ADR-001` through `ADR-010` ([ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md))
+- [x] Updated SRS to v0.2 Approved ([SRS.md](SRS.md))
+- [x] Approved High-Level Design ([HLD.md](HLD.md))
+- [x] Approved Database Design ([DATABASE_DESIGN.md](DATABASE_DESIGN.md))
+- [x] Approved Low-Level Design ([LLD.md](LLD.md))
+- [x] Approved REST API Specification ([API_SPECIFICATION.md](API_SPECIFICATION.md))
+- [x] Approved Testing Strategy ([TESTING.md](TESTING.md)) — **Phase 0 Complete!**
+- [x] Recorded `ADR-011` (Java 25 LTS + Spring Boot `4.2.1`) in [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md)
+- [x] **Phase 1, Task 1:** Scaffolded `ledgerx-backend/` (Spring Boot `4.2.1`, Maven Wrapper `mvnw.cmd`, `docker-compose.yml` with `postgres:16-alpine`, `.gitignore`, `.env.example`, `application*.yml`, `V1__init_auth_and_wallet.sql`)
+- [x] Verified `ledgerx-postgres` container is **healthy** and `.\mvnw.cmd test` passed (`Tests run: 2, Failures: 0, Errors: 0` — Flyway `V1` migration + `ck_wallets_balance_non_negative` constraint verified on PostgreSQL `16.16`)
+- [x] **Phase 1, Task 2:** Implemented `com.ledgerx.common.*` (`ClockConfig`, `ErrorCode`, `LedgerXException`, `GlobalExceptionHandler` RFC 7807 `ProblemDetail`, `RequestIdFilter` with MDC cleanup, `@ValidMoney` / `MoneyValidator` / `MoneyUtils`, `PageResponse<T>`) + fixed Testcontainers `2.0.5` import deprecation
+- [x] Verified full test suite (`.\mvnw.cmd -o test`): **`Tests run: 23, Failures: 0, Errors: 0, Skipped: 0`** in `13.382s`
+- [x] **Phase 1, Task 3:** Implemented `com.ledgerx.user.*` (`User`, `UserRole`, `UserStatus`, `UserRepository`, `UserProfileDto`, `RecipientLookupDto`, `UserMapper`, `PiiMasker`, `UserService`) and `com.ledgerx.wallet.*` (`Wallet`, `WalletStatus`, `WalletRepository`, `WalletDto`, `WalletMapper`, `WalletCodeGenerator`, `WalletService`) with zero HTTP endpoints exposed prematurely
+- [x] Verified full test suite (`.\mvnw.cmd -o test`): **`Tests run: 27, Failures: 0, Errors: 0, Skipped: 0`** in `17.288s` (Hibernate `ddl-auto: validate` passed cleanly against `V1` on PostgreSQL `16.16`)
+- [x] **Phase 1, Task 4 (Phase 1 Complete!):**
+  - Added `spring-boot-starter-security`, `jjwt 0.13.0`, `springdoc-openapi-starter-webmvc-ui 3.3.0`, `webmvc-test`, `security-test`
+  - Implemented `SecurityConfig`, `JwtService`, `JwtAuthenticationFilter`, `SecurityProblemWriter`, `OpenApiConfig`
+  - Implemented `com.ledgerx.auth.*` (SHA-256 hashed `RefreshToken` rotation + `REQUIRES_NEW` reuse family revocation, `PasswordResetToken` single-use reset, `AuthSecurityStateService` brute-force lockout, `AdminBootstrapRunner`, `AuthController` with `HttpOnly; SameSite=Strict` cookie & `Origin` check)
+  - Exposed protected `UserController` (`/users/me`), `WalletController` (`/wallets/me`, `/wallets/{walletCode}`), and `RecipientLookupController` (`/users/lookup` — placed in `wallet` module to preserve acyclic DAG `wallet -> user`)
+  - Fixed root cause of `@PreAuthorize` returning `500` by adding explicit `AccessDeniedException` and `AuthenticationException` handlers in `GlobalExceptionHandler`
+  - Verified full test suite (`.\mvnw.cmd -o test`): **`Tests run: 31, Failures: 0, Errors: 0, Skipped: 0`** in `23.624s`
+
+- [x] **Phase 2, Task 1:** Added `V2__core_ledger_and_transactions.sql` (clearing account seeds `SYS_DEPOSIT_CLEARING` / `SYS_WITHDRAWAL_CLEARING`, `transactions` constraints & indexes, `ledger_entries`, and `trg_ledger_entries_immutable`), implemented `com.ledgerx.ledger.*` (`@Immutable` `LedgerEntry`, `LedgerAccountService`, `LedgerPostingService` with `Propagation.MANDATORY` & balance check), wired automatic `ledger_accounts` creation into `WalletService` (strictly keeping `wallet -> ledger`), and verified `.\mvnw.cmd -o test`: **`Tests run: 36, Failures: 0, Errors: 0, Skipped: 0`** in `28.084s`
+
+- [x] **Phase 2, Task 2:** Implemented `Transaction`, `TransactionType`, `TransactionStatus` (explicit `ALLOWED_TRANSITIONS` state machine + `recordRefund` cap guard), `TransactionRepository`, `TransactionReferenceGenerator` (`LDX-TX-YYYYMMDD-XXXXXXXX`), and `TransactionRecordService` (`REQUIRES_NEW` `createInitiated` / `markFailed` / `markPendingReview`); verified `.\mvnw.cmd -o test`: **`Tests run: 42, Failures: 0, Errors: 0, Skipped: 0`** in `31.528s`
+
+- [x] **Phase 2, Task 3:** Implemented locked wallet mutation primitives (`Wallet.debit/credit/requireActive/requireCanReceiveRefund`, `WalletRepository.findAllByIdInOrderByIdAscForUpdate`, `WalletMutationService` with `SET LOCAL lock_timeout = '3s'`), `SimulatedPaymentGateway` / `MockBankPaymentGateway`, `DepositService` (gateway outside DB lock + TOCTOU re-check), `WithdrawalService` (debit-first hold + auto-compensating `REVERSAL` on failed payout), `DepositWithdrawalController` (`X-Mock-Gateway-Outcome` ignored in `prod`), and unit + E2E Testcontainers tests; verified `.\mvnw.cmd -o test`: **`Tests run: 45, Failures: 0, Errors: 0, Skipped: 0`** in `35.395s`
+
+- [x] **Phase 2, Task 4 (Phase 2 Complete!):** Implemented `TransferService` (canonical wallet lock ordering, self-transfer block, frozen-wallet block, atomic debit/credit + balanced double-entry posting, `FAILED` tx retention), `TransferController` (`/api/v1/transfers`), `TransactionQueryService` (`JpaSpecificationExecutor` dynamic filters, page size cap, allow-listed sort fields, batch wallet-code resolution to avoid N+1, IDOR checks, `ADMIN` ledger view), `TransactionController` (`/api/v1/transactions/*`), and `TransferAndHistoryIntegrationTest`; verified `.\mvnw.cmd -o test`: **`Tests run: 46, Failures: 0, Errors: 0, Skipped: 0`** in `39.132s`
+
+---
+
+## Pending Tasks (Phase 3: Financial Reliability — PostgreSQL Only)
+
+- [ ] **Phase 3, Task 1:** Flyway `V3__reliability_idempotency_reconciliation.sql` (`idempotency_keys`, `fraud_rules`, `reconciliation_runs`, `reconciliation_discrepancies`) + Idempotency Gate service (SHA-256 canonical payload hash, `INSERT ... ON CONFLICT`, `422` mismatch, `409` in-progress, cached replay) wired into deposits, transfers, and withdrawals
+- [ ] **Phase 3, Task 2:** `DeadlockRetryExecutor` (outside `@Transactional`!) + multi-threaded Testcontainers concurrency suite (`50` double-spend race, `A↔B` opposite-direction deadlock, `20` simultaneous idempotency keys) + optimistic vs. pessimistic locking comparison test
+- [ ] **Phase 3, Task 3:** Core `fraud` limits (`MIN_SINGLE_TX`, `MAX_SINGLE_TX`, rolling 24h `DAILY_AMOUNT_LIMIT` via Strategy pattern)
+- [ ] **Phase 3, Task 4:** Linked `refund` / full `reversal` engine (with parent tx lock + concurrent partial refund test) + `reconciliation` service/job + minimal `admin` freeze/unfreeze/reconcile endpoints
+
+---
+
+## Technical Decisions Summary
+
+| ADR | Topic | Status |
+|---|---|---|
+| ADR-001 | Modular Monolith First | ACCEPTED |
+| ADR-002 | PostgreSQL as Sole Financial Source of Truth | ACCEPTED |
+| ADR-003 | Double-Entry Liability Accounting Model | ACCEPTED |
+| ADR-004 | Monetary Representation (`BigDecimal` + `NUMERIC(19, 2)`) | ACCEPTED |
+| ADR-005 | Pessimistic Locking + Canonical Order (with Optimistic Comparison) | ACCEPTED |
+| ADR-006 | JWT Access + Hashed DB Refresh Tokens (`HttpOnly` Cookie) | ACCEPTED |
+| ADR-007 | Refunds as Separate Linked Transactions | ACCEPTED |
+| ADR-008 | Frozen Wallet Policy, Role Model, Merchant Approval & Fraud Actions | ACCEPTED |
+| ADR-009 | Transactional Outbox + Kafka (Deferred to Phase 4) | ACCEPTED |
+| ADR-010 | API Versioning (`/api/v1`), RFC 7807 Errors & Public Codes | ACCEPTED |
+| ADR-011 | Java 25 LTS & Spring Boot `4.2.1` Baseline | ACCEPTED |
+
+---
+
+## Known Issues / Risks
+
+- **Note on Mockito self-attach warning on JDK 25:** Normal on JDK 25; can add explicit agent config in Surefire later if desired.
+
+---
+
+## Next Steps
+
+1. Review **Phase 2: Core Financial Engine** completion (all 46 tests green!).
+2. Approve **Phase 3, Task 1:** Flyway `V3__reliability_idempotency_reconciliation.sql` + **Idempotency Gate** (`Idempotency-Key` + SHA-256 payload hash + DB `UNIQUE` race protection).
