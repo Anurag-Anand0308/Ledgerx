@@ -2,7 +2,7 @@
 
 > A production-inspired digital wallet and payment platform built with **Java 25**, **Spring Boot 4.2.1**, **PostgreSQL**, and **React** — engineered to demonstrate financial data consistency, double-entry accounting, concurrency control, idempotency, and event-driven reliability.
 
-> **Project Status:** Phase 4 — Advanced Backend Features (Task 2 Complete: Velocity Queue, CSV Export & Admin Reports)  
+> **Project Status:** Phase 4 — Advanced Backend Features (Task 3 Complete: Transactional Outbox + Kafka + Notifications)  
 > **Currency:** INR (`₹`) — Simulated funds only (no real banking integration)  
 > **Architecture:** Modular Monolith (incremental infrastructure adoption)
 
@@ -29,7 +29,7 @@
 | Persistence | PostgreSQL, Spring Data JPA, Hibernate, Flyway | Phase 1 |
 | Security | Spring Security, JWT (Access + Refresh rotation), BCrypt | Phase 1 |
 | Testing | JUnit 5, Mockito, Testcontainers, Postman | Phases 1–6 |
-| Caching & Events | Redis (non-authoritative), Apache Kafka (Outbox) | Phase 4 |
+| Caching & Events | Redis (non-authoritative, Task 4), Apache Kafka (KRaft + Transactional Outbox) | Phase 4 |
 | Frontend | React.js, Vite, Tailwind CSS, Axios | Phase 5 |
 | Docs & API | OpenAPI / Swagger UI, RFC 7807 `ProblemDetail` | Phase 1+ |
 | DevOps & Monitoring | Docker, Docker Compose, GitHub Actions, AWS EC2, Actuator, Prometheus, Grafana | Phase 6 |
@@ -66,4 +66,4 @@ docker compose up -d --wait
 .\ledgerx-backend\mvnw.cmd -f ledgerx-backend\pom.xml spring-boot:run
 ```
 
-*Active endpoints (dev profile):* `/swagger-ui.html`, `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/wallets/*`, `/api/v1/deposits`, `/api/v1/withdrawals`, `/api/v1/transfers`, `/api/v1/transactions/*`, `/api/v1/merchants/*`, `/api/v1/payments/*`, `/api/v1/refunds/*`, `/api/v1/admin/*`, `/actuator/health/*`.
+*Active endpoints (dev profile):* `/swagger-ui.html`, `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/wallets/*`, `/api/v1/deposits`, `/api/v1/withdrawals`, `/api/v1/transfers`, `/api/v1/transactions/*`, `/api/v1/merchants/*`, `/api/v1/payments/*`, `/api/v1/refunds/*`, `/api/v1/notifications/*`, `/api/v1/admin/*`, `/actuator/health/*`.

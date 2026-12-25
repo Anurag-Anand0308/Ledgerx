@@ -10,6 +10,8 @@ import com.ledgerx.ledger.entity.EntryType;
 import com.ledgerx.ledger.entity.LedgerAccount;
 import com.ledgerx.ledger.service.LedgerAccountService;
 import com.ledgerx.ledger.service.LedgerPostingService;
+import com.ledgerx.notification.dto.FinancialEventPayload;
+import com.ledgerx.notification.outbox.OutboxEventService;
 import com.ledgerx.refund.dto.RefundRequest;
 import com.ledgerx.refund.dto.RefundResponseDto;
 import com.ledgerx.transaction.entity.Transaction;
@@ -41,6 +43,7 @@ public class RefundService {
     private final LedgerPostingService ledgerPostingService;
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
+    private final OutboxEventService outboxEventService;
     private final Clock clock;
 
     public RefundService(
@@ -51,6 +54,7 @@ public class RefundService {
             LedgerPostingService ledgerPostingService,
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
+            OutboxEventService outboxEventService,
             Clock clock
     ) {
         this.transactionRepository = transactionRepository;
@@ -60,6 +64,7 @@ public class RefundService {
         this.ledgerPostingService = ledgerPostingService;
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
+        this.outboxEventService = outboxEventService;
         this.clock = clock;
     }
 
@@ -143,6 +148,26 @@ public class RefundService {
                     new LedgerLine(senderAcc.getId(), EntryType.CREDIT, refundAmount, "INR", originalSender.getBalance(),
                             "Refund received for " + original.getReference())
             )));
+
+            outboxEventService.enqueueTransactionEvent(
+                    "TRANSACTION",
+                    refundTx.getId(),
+                    "REFUND_COMPLETED",
+                    "REFUND",
+                    refundTx.getReference(),
+                    List.of(
+                            new FinancialEventPayload.NotificationTarget(
+                                    originalSender.getUserId(),
+                                    "Refund Received",
+                                    "Received refund of INR " + MoneyUtils.format(refundAmount) + " for " + original.getReference() + "."
+                            ),
+                            new FinancialEventPayload.NotificationTarget(
+                                    originalReceiver.getUserId(),
+                                    "Refund Issued",
+                                    "Issued refund of INR " + MoneyUtils.format(refundAmount) + " for " + original.getReference() + "."
+                            )
+                    )
+            );
 
             BigDecimal remaining = original.getAmount().subtract(original.getRefundedAmount());
             return new RefundResponseDto(

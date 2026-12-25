@@ -14,6 +14,8 @@ import com.ledgerx.ledger.entity.EntryType;
 import com.ledgerx.ledger.entity.LedgerAccount;
 import com.ledgerx.ledger.service.LedgerAccountService;
 import com.ledgerx.ledger.service.LedgerPostingService;
+import com.ledgerx.notification.dto.FinancialEventPayload;
+import com.ledgerx.notification.outbox.OutboxEventService;
 import com.ledgerx.transaction.dto.TransactionResponseDto;
 import com.ledgerx.transaction.dto.TransferRequest;
 import com.ledgerx.transaction.entity.Transaction;
@@ -46,6 +48,7 @@ public class TransferService {
     private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final FraudEvaluationService fraudEvaluationService;
     private final FraudAlertService fraudAlertService;
+    private final OutboxEventService outboxEventService;
     private final Clock clock;
 
     public TransferService(
@@ -58,6 +61,7 @@ public class TransferService {
             DeadlockRetryExecutor deadlockRetryExecutor,
             FraudEvaluationService fraudEvaluationService,
             FraudAlertService fraudAlertService,
+            OutboxEventService outboxEventService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -69,6 +73,7 @@ public class TransferService {
         this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.fraudEvaluationService = fraudEvaluationService;
         this.fraudAlertService = fraudAlertService;
+        this.outboxEventService = outboxEventService;
         this.clock = clock;
     }
 
@@ -213,6 +218,26 @@ public class TransferService {
                 new LedgerLine(senderAcc.getId(), EntryType.DEBIT, amount, "INR", sender.getBalance(), "Transfer to " + receiver.getWalletCode()),
                 new LedgerLine(receiverAcc.getId(), EntryType.CREDIT, amount, "INR", receiver.getBalance(), "Transfer from " + sender.getWalletCode())
         )));
+
+        outboxEventService.enqueueTransactionEvent(
+                "TRANSACTION",
+                tx.getId(),
+                "TRANSFER_COMPLETED",
+                "TRANSFER",
+                tx.getReference(),
+                List.of(
+                        new FinancialEventPayload.NotificationTarget(
+                                sender.getUserId(),
+                                "Transfer Sent",
+                                "Sent INR " + MoneyUtils.format(amount) + " to " + receiver.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                        ),
+                        new FinancialEventPayload.NotificationTarget(
+                                receiver.getUserId(),
+                                "Transfer Received",
+                                "Received INR " + MoneyUtils.format(amount) + " from " + sender.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                        )
+                )
+        );
 
         return new TransactionResponseDto(
                 tx.getReference(),

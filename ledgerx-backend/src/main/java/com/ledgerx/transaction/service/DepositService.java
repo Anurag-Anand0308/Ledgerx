@@ -12,6 +12,8 @@ import com.ledgerx.ledger.entity.EntryType;
 import com.ledgerx.ledger.entity.LedgerAccount;
 import com.ledgerx.ledger.service.LedgerAccountService;
 import com.ledgerx.ledger.service.LedgerPostingService;
+import com.ledgerx.notification.dto.FinancialEventPayload;
+import com.ledgerx.notification.outbox.OutboxEventService;
 import com.ledgerx.transaction.dto.DepositRequest;
 import com.ledgerx.transaction.dto.TransactionResponseDto;
 import com.ledgerx.transaction.entity.Transaction;
@@ -44,6 +46,7 @@ public class DepositService {
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final FraudEvaluationService fraudEvaluationService;
+    private final OutboxEventService outboxEventService;
     private final Clock clock;
 
     public DepositService(
@@ -56,6 +59,7 @@ public class DepositService {
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
             FraudEvaluationService fraudEvaluationService,
+            OutboxEventService outboxEventService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -67,6 +71,7 @@ public class DepositService {
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.fraudEvaluationService = fraudEvaluationService;
+        this.outboxEventService = outboxEventService;
         this.clock = clock;
     }
 
@@ -129,6 +134,19 @@ public class DepositService {
                         new LedgerLine(clearingAccount.getId(), EntryType.DEBIT, amount, "INR", null, "Simulated deposit clearing"),
                         new LedgerLine(walletAccount.getId(), EntryType.CREDIT, amount, "INR", lockedWallet.getBalance(), "Deposit to " + lockedWallet.getWalletCode())
                 )));
+
+                outboxEventService.enqueueTransactionEvent(
+                        "TRANSACTION",
+                        tx.getId(),
+                        "DEPOSIT_COMPLETED",
+                        "DEPOSIT",
+                        tx.getReference(),
+                        List.of(new FinancialEventPayload.NotificationTarget(
+                                userId,
+                                "Deposit Successful",
+                                "INR " + MoneyUtils.format(amount) + " credited to " + lockedWallet.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                        ))
+                );
 
                 return new TransactionResponseDto(
                         tx.getReference(),

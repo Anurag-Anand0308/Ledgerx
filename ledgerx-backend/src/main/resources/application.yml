@@ -24,6 +24,20 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    consumer:
+      group-id: ledgerx-notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+    listener:
+      auto-startup: ${KAFKA_ENABLED:false}
 
 server:
   port: ${SERVER_PORT:8080}
@@ -59,3 +73,11 @@ ledgerx:
       mobile-number: ${ADMIN_BOOTSTRAP_MOBILE:}
       full-name: ${ADMIN_BOOTSTRAP_FULL_NAME:LedgerX Admin}
       password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+  outbox:
+    topic: ${KAFKA_FINANCIAL_TOPIC:ledgerx.financial-events}
+    relay-enabled: ${KAFKA_ENABLED:false}
+    relay-fixed-delay-ms: 2000
+    batch-size: 50
+    max-retries: 5
+  kafka:
+    enabled: ${KAFKA_ENABLED:false}

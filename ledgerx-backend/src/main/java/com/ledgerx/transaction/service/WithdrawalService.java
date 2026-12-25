@@ -12,6 +12,8 @@ import com.ledgerx.ledger.entity.EntryType;
 import com.ledgerx.ledger.entity.LedgerAccount;
 import com.ledgerx.ledger.service.LedgerAccountService;
 import com.ledgerx.ledger.service.LedgerPostingService;
+import com.ledgerx.notification.dto.FinancialEventPayload;
+import com.ledgerx.notification.outbox.OutboxEventService;
 import com.ledgerx.transaction.dto.TransactionResponseDto;
 import com.ledgerx.transaction.dto.WithdrawalRequest;
 import com.ledgerx.transaction.entity.Transaction;
@@ -46,6 +48,7 @@ public class WithdrawalService {
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final FraudEvaluationService fraudEvaluationService;
+    private final OutboxEventService outboxEventService;
     private final Clock clock;
 
     public WithdrawalService(
@@ -59,6 +62,7 @@ public class WithdrawalService {
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
             FraudEvaluationService fraudEvaluationService,
+            OutboxEventService outboxEventService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -71,6 +75,7 @@ public class WithdrawalService {
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.fraudEvaluationService = fraudEvaluationService;
+        this.outboxEventService = outboxEventService;
         this.clock = clock;
     }
 
@@ -142,6 +147,18 @@ public class WithdrawalService {
                 tx.recordExternalDetails(payoutResult.provider(), payoutResult.externalReference(), now);
                 tx.markSuccess(now);
                 transactionRepository.save(tx);
+                outboxEventService.enqueueTransactionEvent(
+                        "TRANSACTION",
+                        tx.getId(),
+                        "WITHDRAWAL_COMPLETED",
+                        "WITHDRAWAL",
+                        tx.getReference(),
+                        List.of(new FinancialEventPayload.NotificationTarget(
+                                userId,
+                                "Withdrawal Completed",
+                                "INR " + MoneyUtils.format(amount) + " withdrawn from " + previewWallet.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                        ))
+                );
                 return new TransactionResponseDto(
                         tx.getReference(),
                         tx.getType(),

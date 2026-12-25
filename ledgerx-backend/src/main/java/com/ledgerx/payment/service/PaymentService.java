@@ -13,6 +13,8 @@ import com.ledgerx.ledger.entity.EntryType;
 import com.ledgerx.ledger.entity.LedgerAccount;
 import com.ledgerx.ledger.service.LedgerAccountService;
 import com.ledgerx.ledger.service.LedgerPostingService;
+import com.ledgerx.notification.dto.FinancialEventPayload;
+import com.ledgerx.notification.outbox.OutboxEventService;
 import com.ledgerx.payment.dto.CreatePaymentRequestDto;
 import com.ledgerx.payment.dto.PayMerchantRequest;
 import com.ledgerx.payment.dto.PaymentRequestViewDto;
@@ -61,6 +63,7 @@ public class PaymentService {
     private final FraudEvaluationService fraudEvaluationService;
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
+    private final OutboxEventService outboxEventService;
     private final Clock clock;
 
     public PaymentService(
@@ -75,6 +78,7 @@ public class PaymentService {
             FraudEvaluationService fraudEvaluationService,
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
+            OutboxEventService outboxEventService,
             Clock clock
     ) {
         this.merchantService = merchantService;
@@ -88,6 +92,7 @@ public class PaymentService {
         this.fraudEvaluationService = fraudEvaluationService;
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
+        this.outboxEventService = outboxEventService;
         this.clock = clock;
     }
 
@@ -231,6 +236,26 @@ public class PaymentService {
                         new LedgerLine(merchAcc.getId(), EntryType.CREDIT, requestedAmount, "INR", merchantWallet.getBalance(),
                                 "Merchant receipt from " + customerWallet.getWalletCode())
                 )));
+
+                outboxEventService.enqueueTransactionEvent(
+                        "TRANSACTION",
+                        tx.getId(),
+                        "MERCHANT_PAYMENT_COMPLETED",
+                        "PAYMENT",
+                        tx.getReference(),
+                        List.of(
+                                new FinancialEventPayload.NotificationTarget(
+                                        customerUserId,
+                                        "Payment Sent",
+                                        "Paid INR " + MoneyUtils.format(requestedAmount) + " to " + merchant.getBusinessName() + " (Ref: " + tx.getReference() + ")."
+                                ),
+                                new FinancialEventPayload.NotificationTarget(
+                                        merchant.getUserId(),
+                                        "Payment Received",
+                                        "Received INR " + MoneyUtils.format(requestedAmount) + " from " + customerWallet.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                                )
+                        )
+                );
 
                 return new TransactionResponseDto(
                         tx.getReference(),
