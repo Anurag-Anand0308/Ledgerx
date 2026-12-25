@@ -4,6 +4,8 @@ import com.ledgerx.common.concurrency.DeadlockRetryExecutor;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
+import com.ledgerx.fraud.rule.FraudCheckContext;
+import com.ledgerx.fraud.service.FraudEvaluationService;
 import com.ledgerx.ledger.dto.LedgerLine;
 import com.ledgerx.ledger.dto.LedgerPostingCommand;
 import com.ledgerx.ledger.entity.EntryType;
@@ -25,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +45,7 @@ public class WithdrawalService {
     private final SimulatedPaymentGateway paymentGateway;
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
+    private final FraudEvaluationService fraudEvaluationService;
     private final Clock clock;
 
     public WithdrawalService(
@@ -54,6 +58,7 @@ public class WithdrawalService {
             SimulatedPaymentGateway paymentGateway,
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
+            FraudEvaluationService fraudEvaluationService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -65,6 +70,7 @@ public class WithdrawalService {
         this.paymentGateway = paymentGateway;
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
+        this.fraudEvaluationService = fraudEvaluationService;
         this.clock = clock;
     }
 
@@ -93,6 +99,15 @@ public class WithdrawalService {
                 Instant now = Instant.now(clock);
                 Wallet lockedWallet = walletMutationService.lockWallet(previewWallet.getId());
                 lockedWallet.requireActive();
+
+                // Evaluate rolling 24h limit INSIDE the wallet lock to stop concurrent bypass!
+                BigDecimal rolling24h = transactionRepository.sumOutgoingAmountSince(
+                        userId, now.minus(Duration.ofHours(24))
+                );
+                fraudEvaluationService.evaluateAndEnforceHardBlocks(new FraudCheckContext(
+                        userId, TransactionType.WITHDRAWAL.name(), amount, true, rolling24h, 0
+                ));
+
                 lockedWallet.debit(amount, now);
 
                 Transaction tx = transactionRepository.findById(initiated.getId())

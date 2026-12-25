@@ -4,6 +4,8 @@ import com.ledgerx.common.concurrency.DeadlockRetryExecutor;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
+import com.ledgerx.fraud.rule.FraudCheckContext;
+import com.ledgerx.fraud.service.FraudEvaluationService;
 import com.ledgerx.ledger.dto.LedgerLine;
 import com.ledgerx.ledger.dto.LedgerPostingCommand;
 import com.ledgerx.ledger.entity.EntryType;
@@ -41,6 +43,7 @@ public class DepositService {
     private final SimulatedPaymentGateway paymentGateway;
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
+    private final FraudEvaluationService fraudEvaluationService;
     private final Clock clock;
 
     public DepositService(
@@ -52,6 +55,7 @@ public class DepositService {
             SimulatedPaymentGateway paymentGateway,
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
+            FraudEvaluationService fraudEvaluationService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -62,6 +66,7 @@ public class DepositService {
         this.paymentGateway = paymentGateway;
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
+        this.fraudEvaluationService = fraudEvaluationService;
         this.clock = clock;
     }
 
@@ -69,6 +74,11 @@ public class DepositService {
         BigDecimal amount = MoneyUtils.requirePositiveInr(request.amount());
         Wallet previewWallet = walletMutationService.getReadOnlyByUserId(userId);
         previewWallet.requireActive();
+
+        // Enforce single-tx min/max limits BEFORE calling simulated gateway.
+        fraudEvaluationService.evaluateAndEnforceHardBlocks(new FraudCheckContext(
+                userId, TransactionType.DEPOSIT.name(), amount, false, MoneyUtils.ZERO, 0
+        ));
 
         // Step 1: Persist INITIATED independently so failures always leave an audit trail.
         Transaction initiated = transactionRecordService.createInitiated(

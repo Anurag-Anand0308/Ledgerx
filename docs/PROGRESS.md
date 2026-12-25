@@ -7,8 +7,8 @@
 ## Current Status
 
 - **Current Phase:** Phase 3 — Financial Reliability (PostgreSQL Only)
-- **Current Step:** Task 2 complete (`DeadlockRetryExecutor`, 50-thread stress suite & locking benchmark verified — 53/53 tests passing) — awaiting approval for Task 3 (core `fraud` limits)
-- **Application Code Written:** `common` (+ `concurrency`), `user`, `wallet`, `auth`, `ledger`, `transaction` (+ `idempotency`), Flyway `V1`–`V3`
+- **Current Step:** Task 3 complete (`fraud` Strategy limits verified — 56/56 tests passing) — awaiting approval for Task 4 (Refunds/Reversals, Reconciliation & Admin Freeze/Unfreeze)
+- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction`, `fraud`, Flyway `V1`–`V3`
 - **Last Updated:** 2026-12-25
 
 ---
@@ -70,12 +70,13 @@
 
 - [x] **Phase 3, Task 2:** Implemented `DeadlockRetryExecutor` (wrapping outside `TransactionTemplate` with exponential backoff + jitter), wired into `DepositService` / `WithdrawalService` / `TransferService`, added `DeadlockRetryExecutorTest` + `ConcurrencyStressIntegrationTest` (50-thread double-spend: exact 10/40; 50-thread `A↔B`: 50/50 with 0 deadlocks; 30-thread locking benchmark recorded in [TESTING.md](TESTING.md)), verified `.\mvnw.cmd -o test`: **`Tests run: 53, Failures: 0, Errors: 0, Skipped: 0`**
 
+- [x] **Phase 3, Task 3:** Implemented Strategy-pattern `com.ledgerx.fraud.*` module (`FraudRule`, `FraudRuleEvaluator`, `MinSingleAmountEvaluator`, `MaxSingleAmountEvaluator`, `RollingDailyAmountEvaluator`, `FraudEvaluationService`), added `TransactionRepository.sumOutgoingAmountSince(...)` (including `PROCESSING` & `PENDING_REVIEW`), evaluated rolling 24h caps **inside** the locked wallet transaction to block concurrent cap bypass, added `FraudRulesUnitTest` + `FraudLimitsIntegrationTest`, and verified `.\mvnw.cmd -o test`: **`Tests run: 56, Failures: 0, Errors: 0, Skipped: 0`**
+
 ---
 
 ## Pending Tasks (Phase 3: Financial Reliability — PostgreSQL Only)
 
-- [ ] **Phase 3, Task 3:** Core `fraud` limits (`MIN_SINGLE_TX`, `MAX_SINGLE_TX`, rolling 24h `DAILY_AMOUNT_LIMIT` via Strategy pattern)
-- [ ] **Phase 3, Task 4:** Linked `refund` / full `reversal` engine (with parent tx lock + concurrent partial refund test) + `reconciliation` service/job + minimal `admin` freeze/unfreeze/reconcile endpoints
+- [ ] **Phase 3, Task 4 (Completes Phase 3!):** Linked `refund` / full `reversal` engine (with parent tx lock + concurrent partial refund test) + `reconciliation` service/job + minimal `admin` freeze/unfreeze/reconcile endpoints
 
 ---
 
@@ -105,5 +106,5 @@
 
 ## Next Steps
 
-1. Review Phase 3, Task 2 concurrency results & the real locking benchmark in [TESTING.md](TESTING.md).
-2. Approve **Phase 3, Task 3:** Core **`fraud` limits** (`MIN_SINGLE_TX`, `MAX_SINGLE_TX`, rolling 24h `DAILY_AMOUNT_LIMIT` using the Strategy pattern) wired into `DepositService`, `WithdrawalService`, and `TransferService`.
+1. Review Phase 3, Task 3 (`fraud` Strategy limits).
+2. Approve **Phase 3, Task 4:** Linked **Refunds & Reversals** (+ concurrent partial refund test), **Reconciliation Job**, and **minimal Admin Controls** (`freeze`/`unfreeze`/`reconcile`) to complete **Phase 3: Financial Reliability**!

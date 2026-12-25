@@ -4,6 +4,8 @@ import com.ledgerx.common.concurrency.DeadlockRetryExecutor;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
+import com.ledgerx.fraud.rule.FraudCheckContext;
+import com.ledgerx.fraud.service.FraudEvaluationService;
 import com.ledgerx.ledger.dto.LedgerLine;
 import com.ledgerx.ledger.dto.LedgerPostingCommand;
 import com.ledgerx.ledger.entity.EntryType;
@@ -22,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +40,7 @@ public class TransferService {
     private final TransactionRepository transactionRepository;
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
+    private final FraudEvaluationService fraudEvaluationService;
     private final Clock clock;
 
     public TransferService(
@@ -47,6 +51,7 @@ public class TransferService {
             TransactionRepository transactionRepository,
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
+            FraudEvaluationService fraudEvaluationService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -56,6 +61,7 @@ public class TransferService {
         this.transactionRepository = transactionRepository;
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
+        this.fraudEvaluationService = fraudEvaluationService;
         this.clock = clock;
     }
 
@@ -108,6 +114,15 @@ public class TransferService {
 
             sender.requireActive();
             receiver.requireActive();
+
+            // Evaluate rolling 24h limit INSIDE the sender wallet lock to prevent concurrent cap bypass!
+            BigDecimal rolling24h = transactionRepository.sumOutgoingAmountSince(
+                    sender.getUserId(), now.minus(Duration.ofHours(24))
+            );
+            fraudEvaluationService.evaluateAndEnforceHardBlocks(new FraudCheckContext(
+                    sender.getUserId(), TransactionType.P2P_TRANSFER.name(), amount, true, rolling24h, 0
+            ));
+
             sender.debit(amount, now);
             receiver.credit(amount, now);
 
