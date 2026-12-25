@@ -1,0 +1,19 @@
+logging:
+  level:
+    root: INFO
+    com.ledgerx: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+ledgerx:
+  auth:
+    refresh-cookie-secure: true
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false

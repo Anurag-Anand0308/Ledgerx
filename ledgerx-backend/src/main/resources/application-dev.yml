@@ -1,0 +1,23 @@
+logging:
+  level:
+    root: INFO
+    com.ledgerx: DEBUG
+    org.flywaydb: INFO
+    org.hibernate.SQL: DEBUG
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+ledgerx:
+  auth:
+    # Local development fallback only — overridden by JWT_SECRET env var in real environments.
+    jwt-secret: ${JWT_SECRET:ledgerx-local-dev-only-jwt-signing-key-not-for-prod-use-2026!}
+    refresh-cookie-secure: false
+
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true

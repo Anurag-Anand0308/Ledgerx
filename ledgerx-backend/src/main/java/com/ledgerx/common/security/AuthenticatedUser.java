@@ -1,0 +1,12 @@
+package com.ledgerx.common.security;
+
+import com.ledgerx.user.entity.UserRole;
+
+import java.util.UUID;
+
+public record AuthenticatedUser(
+        UUID userId,
+        String email,
+        UserRole role
+) {
+}

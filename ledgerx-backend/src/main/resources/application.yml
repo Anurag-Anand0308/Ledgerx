@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: ledgerx-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ledgerx}
+    username: ${DB_USERNAME:ledgerx_app}
+    password: ${DB_PASSWORD:ledgerx_local_dev}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+      pool-name: LedgerXHikariPool
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+ledgerx:
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    jwt-issuer: ${JWT_ISSUER:ledgerx}
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    password-reset-ttl: 30m
+    refresh-cookie-secure: true
+    bcrypt-strength: 10
+    max-failed-login-attempts: 5
+    lockout-duration: 15m
+    allowed-origins:
+      - ${FRONTEND_ORIGIN:http://localhost:5173}
+    admin-bootstrap:
+      enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+      email: ${ADMIN_BOOTSTRAP_EMAIL:}
+      mobile-number: ${ADMIN_BOOTSTRAP_MOBILE:}
+      full-name: ${ADMIN_BOOTSTRAP_FULL_NAME:LedgerX Admin}
+      password: ${ADMIN_BOOTSTRAP_PASSWORD:}
