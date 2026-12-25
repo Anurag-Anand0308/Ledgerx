@@ -1,0 +1,188 @@
+package com.ledgerx.transaction.service;
+
+import com.ledgerx.common.dto.PageResponse;
+import com.ledgerx.common.exception.ErrorCode;
+import com.ledgerx.common.exception.LedgerXException;
+import com.ledgerx.common.validation.MoneyUtils;
+import com.ledgerx.ledger.dto.LedgerEntryDto;
+import com.ledgerx.ledger.service.LedgerPostingService;
+import com.ledgerx.transaction.dto.TransactionResponseDto;
+import com.ledgerx.transaction.entity.Transaction;
+import com.ledgerx.transaction.entity.TransactionStatus;
+import com.ledgerx.transaction.entity.TransactionType;
+import com.ledgerx.transaction.repository.TransactionRepository;
+import com.ledgerx.user.entity.UserRole;
+import com.ledgerx.wallet.entity.Wallet;
+import com.ledgerx.wallet.service.WalletMutationService;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class TransactionQueryService {
+
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "amount", "status", "type");
+
+    private final TransactionRepository transactionRepository;
+    private final WalletMutationService walletMutationService;
+    private final LedgerPostingService ledgerPostingService;
+
+    public TransactionQueryService(
+            TransactionRepository transactionRepository,
+            WalletMutationService walletMutationService,
+            LedgerPostingService ledgerPostingService
+    ) {
+        this.transactionRepository = transactionRepository;
+        this.walletMutationService = walletMutationService;
+        this.ledgerPostingService = ledgerPostingService;
+    }
+
+    public record TransactionFilter(
+            TransactionType type,
+            TransactionStatus status,
+            Instant fromDate,
+            Instant toDate,
+            BigDecimal minAmount,
+            BigDecimal maxAmount,
+            String reference
+    ) {
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<TransactionResponseDto> getMyTransactions(
+            UUID userId,
+            TransactionFilter filter,
+            Pageable pageable
+    ) {
+        Wallet myWallet = walletMutationService.getReadOnlyByUserId(userId);
+        Pageable safePageable = sanitizePageable(pageable);
+
+        Specification<Transaction> spec = buildSpec(myWallet.getId(), filter);
+        Page<Transaction> page = transactionRepository.findAll(spec, safePageable);
+
+        Map<UUID, String> codeMap = resolveWalletCodes(page.getContent());
+        return PageResponse.from(page, tx -> toDto(tx, codeMap));
+    }
+
+    @Transactional(readOnly = true)
+    public TransactionResponseDto getByReference(String reference, UUID viewerUserId, UserRole viewerRole) {
+        Transaction tx = transactionRepository.findByReference(reference.trim().toUpperCase())
+                .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Transaction not found."));
+
+        if (viewerRole != UserRole.ADMIN) {
+            Wallet viewerWallet = walletMutationService.getReadOnlyByUserId(viewerUserId);
+            boolean isParticipant = viewerWallet.getId().equals(tx.getSourceWalletId())
+                    || viewerWallet.getId().equals(tx.getTargetWalletId());
+            if (!isParticipant) {
+                throw new LedgerXException(ErrorCode.FORBIDDEN, "You are not authorized to view this transaction.");
+            }
+        }
+
+        Map<UUID, String> codeMap = resolveWalletCodes(List.of(tx));
+        return toDto(tx, codeMap);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LedgerEntryDto> getLedgerEntriesForReference(String reference) {
+        Transaction tx = transactionRepository.findByReference(reference.trim().toUpperCase())
+                .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Transaction not found."));
+        return ledgerPostingService.getEntriesForTransaction(tx.getId());
+    }
+
+    private Specification<Transaction> buildSpec(UUID walletId, TransactionFilter filter) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.or(
+                    cb.equal(root.get("sourceWalletId"), walletId),
+                    cb.equal(root.get("targetWalletId"), walletId)
+            ));
+
+            if (filter != null) {
+                if (filter.type() != null) {
+                    predicates.add(cb.equal(root.get("type"), filter.type()));
+                }
+                if (filter.status() != null) {
+                    predicates.add(cb.equal(root.get("status"), filter.status()));
+                }
+                if (filter.fromDate() != null) {
+                    predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), filter.fromDate()));
+                }
+                if (filter.toDate() != null) {
+                    predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), filter.toDate()));
+                }
+                if (filter.minAmount() != null) {
+                    predicates.add(cb.greaterThanOrEqualTo(root.get("amount"), filter.minAmount()));
+                }
+                if (filter.maxAmount() != null) {
+                    predicates.add(cb.lessThanOrEqualTo(root.get("amount"), filter.maxAmount()));
+                }
+                if (filter.reference() != null && !filter.reference().isBlank()) {
+                    predicates.add(cb.equal(root.get("reference"), filter.reference().trim().toUpperCase()));
+                }
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+    }
+
+    private Pageable sanitizePageable(Pageable pageable) {
+        int page = Math.max(0, pageable.getPageNumber());
+        int size = Math.min(Math.max(1, pageable.getPageSize()), MAX_PAGE_SIZE);
+
+        List<Sort.Order> safeOrders = new ArrayList<>();
+        for (Sort.Order order : pageable.getSort()) {
+            if (ALLOWED_SORT_FIELDS.contains(order.getProperty())) {
+                safeOrders.add(order);
+            }
+        }
+        Sort safeSort = safeOrders.isEmpty()
+                ? Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+                : Sort.by(safeOrders);
+        return PageRequest.of(page, size, safeSort);
+    }
+
+    private Map<UUID, String> resolveWalletCodes(List<Transaction> transactions) {
+        Set<UUID> ids = new HashSet<>();
+        for (Transaction tx : transactions) {
+            if (tx.getSourceWalletId() != null) {
+                ids.add(tx.getSourceWalletId());
+            }
+            if (tx.getTargetWalletId() != null) {
+                ids.add(tx.getTargetWalletId());
+            }
+        }
+        return walletMutationService.getWalletCodesByIds(ids);
+    }
+
+    private TransactionResponseDto toDto(Transaction tx, Map<UUID, String> codeMap) {
+        return new TransactionResponseDto(
+                tx.getReference(),
+                tx.getType(),
+                tx.getStatus(),
+                MoneyUtils.format(tx.getAmount()),
+                tx.getCurrency(),
+                tx.getSourceWalletId() == null ? null : codeMap.get(tx.getSourceWalletId()),
+                tx.getTargetWalletId() == null ? null : codeMap.get(tx.getTargetWalletId()),
+                tx.getDescription(),
+                null,
+                tx.getExternalReference(),
+                tx.getFailureCode(),
+                tx.getCreatedAt(),
+                tx.getCompletedAt()
+        );
+    }
+}
