@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,20 +38,28 @@ import java.util.UUID;
 public class TransactionQueryService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_EXPORT_ROWS = 10_000;
+    private static final long MAX_EXPORT_DAYS = 90;
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("createdAt", "amount", "status", "type");
 
     private final TransactionRepository transactionRepository;
     private final WalletMutationService walletMutationService;
     private final LedgerPostingService ledgerPostingService;
+    private final CsvStatementExporter csvStatementExporter;
+    private final Clock clock;
 
     public TransactionQueryService(
             TransactionRepository transactionRepository,
             WalletMutationService walletMutationService,
-            LedgerPostingService ledgerPostingService
+            LedgerPostingService ledgerPostingService,
+            CsvStatementExporter csvStatementExporter,
+            Clock clock
     ) {
         this.transactionRepository = transactionRepository;
         this.walletMutationService = walletMutationService;
         this.ledgerPostingService = ledgerPostingService;
+        this.csvStatementExporter = csvStatementExporter;
+        this.clock = clock;
     }
 
     public record TransactionFilter(
@@ -102,6 +112,39 @@ public class TransactionQueryService {
         Transaction tx = transactionRepository.findByReference(reference.trim().toUpperCase())
                 .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Transaction not found."));
         return ledgerPostingService.getEntriesForTransaction(tx.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public String exportMyTransactionsCsv(UUID userId, TransactionFilter filter) {
+        Instant now = Instant.now(clock);
+        Instant effectiveFrom = (filter != null && filter.fromDate() != null)
+                ? filter.fromDate()
+                : now.minus(Duration.ofDays(MAX_EXPORT_DAYS));
+        Instant effectiveTo = (filter != null && filter.toDate() != null)
+                ? filter.toDate()
+                : now;
+
+        if (effectiveFrom.isAfter(effectiveTo)) {
+            throw new LedgerXException(ErrorCode.VALIDATION_FAILED, "fromDate must not be after toDate.");
+        }
+        if (Duration.between(effectiveFrom, effectiveTo).toDays() > MAX_EXPORT_DAYS) {
+            throw new LedgerXException(ErrorCode.VALIDATION_FAILED, "Export date range cannot exceed 90 days.");
+        }
+
+        Wallet myWallet = walletMutationService.getReadOnlyByUserId(userId);
+        TransactionFilter bounded = new TransactionFilter(
+                filter == null ? null : filter.type(),
+                filter == null ? null : filter.status(),
+                effectiveFrom,
+                effectiveTo,
+                filter == null ? null : filter.minAmount(),
+                filter == null ? null : filter.maxAmount(),
+                filter == null ? null : filter.reference()
+        );
+        Pageable cap = PageRequest.of(0, MAX_EXPORT_ROWS, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        List<Transaction> rows = transactionRepository.findAll(buildSpec(myWallet.getId(), bounded), cap).getContent();
+        Map<UUID, String> codeMap = resolveWalletCodes(rows);
+        return csvStatementExporter.export(rows, codeMap);
     }
 
     private Specification<Transaction> buildSpec(UUID walletId, TransactionFilter filter) {

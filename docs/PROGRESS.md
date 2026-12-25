@@ -7,8 +7,8 @@
 ## Current Status
 
 - **Current Phase:** Phase 4 — Advanced Backend Features
-- **Current Step:** Task 1 complete (Flyway `V4`, `audit`, merchant QR payments verified — 58/58 tests passing) — awaiting approval for Task 2 (Velocity Fraud Queue & CSV Statement Export)
-- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `admin`, Flyway `V1`–`V4`
+- **Current Step:** Task 2 complete (Velocity Fraud Queue, CSV export & Admin reports verified — 60/60 tests passing) — awaiting approval for Task 3 (**Apache Kafka + Transactional Outbox + In-App Notifications**)
+- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `admin`, Flyway `V1`–`V5`
 - **Last Updated:** 2026-12-25
 
 ---
@@ -76,11 +76,12 @@
 
 - [x] **Phase 4, Task 1:** Added `V4__merchants_outbox_notifications_audit.sql` (including `trg_audit_logs_immutable` & `fk_transactions_payment_request`), implemented `com.ledgerx.audit.*` (`AuditLogService` append-only JSONB audit trail) and `com.ledgerx.payment.*` (`Merchant` `PENDING_APPROVAL → ACTIVE`, `PaymentRequest` with opaque `qrToken` & `FOR UPDATE` single-use lock, `410 GONE` expiry, server-side amount check, `MerchantController`, `PaymentController`), wired merchant approval/audit logs into `AdminController`, and verified `.\mvnw.cmd -o test`: **`Tests run: 58, Failures: 0, Errors: 0, Skipped: 0`**
 
+- [x] **Phase 4, Task 2:** Added `V5__seed_velocity_fraud_rule.sql` (`VELOCITY_BURST` rule), `CsvStatementExporter` (`IST` timestamps, formula-injection safe, 90d / 10k row cap) + `GET /api/v1/transactions/export?format=csv`, `VelocityCountEvaluator` + `FraudAlertService` (`202 Accepted PENDING_REVIEW` → admin approve/reject), `AdminQueryService` (`/users`, `/wallets`, `/transactions`, `/reports/summary`), and unit + E2E tests; verified `.\mvnw.cmd -o test`: **`Tests run: 60, Failures: 0, Errors: 0, Skipped: 0`**
+
 ---
 
 ## Pending Tasks (Phase 4: Advanced Backend Features — Introduces Redis & Kafka!)
 
-- [ ] **Phase 4, Task 2:** Fraud `VelocityCountEvaluator` + `fraud_alerts` review queue (`PENDING_REVIEW` → admin approve/reject) + CSV statement export (capped 90d / 10k rows, CSV formula-injection safe)
 - [ ] **Phase 4, Task 3:** Transactional Outbox (`outbox_events` written in financial commit TX + `FOR UPDATE SKIP LOCKED` relay) + **Apache Kafka** (Docker Compose) + idempotent notification consumer (`processed_events`) + in-app `/api/v1/notifications/*` APIs
 - [ ] **Phase 4, Task 4:** **Redis** (non-authoritative caching for merchant/static metadata & rate limiting — never wallet balance SoT!) + full Admin reporting APIs (users, transactions, summary success/failure rates, audit log viewer)
 
@@ -112,5 +113,5 @@
 
 ## Next Steps
 
-1. Review Phase 4, Task 1 (`audit` + Merchant QR Payments).
-2. Approve **Phase 4, Task 2:** **`VelocityCountEvaluator`** + **`fraud_alerts` admin review queue** + **CSV Statement Export** (capped window & formula-injection sanitized).
+1. Review Phase 4, Task 2 (Velocity fraud queue, CSV export & admin report APIs).
+2. Approve **Phase 4, Task 3:** **Transactional Outbox + Apache Kafka + In-App Notifications** (first time adding Kafka — with resilience test proving broker outages never fail financial commits!).

@@ -44,4 +44,22 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
               AND t.createdAt >= :since
             """)
     BigDecimal sumOutgoingAmountSince(@Param("userId") UUID userId, @Param("since") Instant since);
+
+    @Query("""
+            SELECT COUNT(t)
+            FROM Transaction t
+            WHERE t.initiatedByUserId = :userId
+              AND t.type IN (
+                  com.ledgerx.transaction.entity.TransactionType.P2P_TRANSFER,
+                  com.ledgerx.transaction.entity.TransactionType.WITHDRAWAL,
+                  com.ledgerx.transaction.entity.TransactionType.MERCHANT_PAYMENT
+              )
+              AND t.status IN (
+                  com.ledgerx.transaction.entity.TransactionStatus.PROCESSING,
+                  com.ledgerx.transaction.entity.TransactionStatus.PENDING_REVIEW,
+                  com.ledgerx.transaction.entity.TransactionStatus.SUCCESS
+              )
+              AND t.createdAt >= :since
+            """)
+    long countOutgoingSince(@Param("userId") UUID userId, @Param("since") Instant since);
 }

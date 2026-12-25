@@ -53,8 +53,13 @@ public class TransferController {
                 idempotencyKey,
                 fields,
                 "/api/v1/transfers",
-                () -> ResponseEntity.status(HttpStatus.CREATED)
-                        .body(transferService.transfer(currentUser.userId(), request))
+                () -> {
+                    var dto = transferService.transfer(currentUser.userId(), request);
+                    HttpStatus httpStatus = dto.status() == com.ledgerx.transaction.entity.TransactionStatus.PENDING_REVIEW
+                            ? HttpStatus.ACCEPTED
+                            : HttpStatus.CREATED;
+                    return ResponseEntity.status(httpStatus).body(dto);
+                }
         );
     }
 }

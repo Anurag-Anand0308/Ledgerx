@@ -12,6 +12,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,6 +56,35 @@ public class TransactionController {
                 type, status, fromDate, toDate, minAmount, maxAmount, reference
         );
         return queryService.getMyTransactions(currentUser.userId(), filter, pageable);
+    }
+
+    @GetMapping("/export")
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'MERCHANT')")
+    @Operation(summary = "Export wallet transaction statement as CSV (max 90 days / 10,000 rows, IST formatted)")
+    public ResponseEntity<String> exportCsv(
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @RequestParam(defaultValue = "csv") String format,
+            @RequestParam(required = false) TransactionType type,
+            @RequestParam(required = false) TransactionStatus status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant toDate,
+            @RequestParam(required = false) BigDecimal minAmount,
+            @RequestParam(required = false) BigDecimal maxAmount
+    ) {
+        if (!"csv".equalsIgnoreCase(format)) {
+            throw new com.ledgerx.common.exception.LedgerXException(
+                    com.ledgerx.common.exception.ErrorCode.VALIDATION_FAILED,
+                    "Only format=csv is currently supported."
+            );
+        }
+        TransactionQueryService.TransactionFilter filter = new TransactionQueryService.TransactionFilter(
+                type, status, fromDate, toDate, minAmount, maxAmount, null
+        );
+        String csv = queryService.exportMyTransactionsCsv(currentUser.userId(), filter);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"ledgerx-statement.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv);
     }
 
     @GetMapping("/{reference}")

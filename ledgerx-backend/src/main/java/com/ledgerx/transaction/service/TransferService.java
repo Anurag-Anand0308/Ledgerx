@@ -5,6 +5,8 @@ import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
 import com.ledgerx.fraud.rule.FraudCheckContext;
+import com.ledgerx.fraud.rule.FraudViolation;
+import com.ledgerx.fraud.service.FraudAlertService;
 import com.ledgerx.fraud.service.FraudEvaluationService;
 import com.ledgerx.ledger.dto.LedgerLine;
 import com.ledgerx.ledger.dto.LedgerPostingCommand;
@@ -15,6 +17,7 @@ import com.ledgerx.ledger.service.LedgerPostingService;
 import com.ledgerx.transaction.dto.TransactionResponseDto;
 import com.ledgerx.transaction.dto.TransferRequest;
 import com.ledgerx.transaction.entity.Transaction;
+import com.ledgerx.transaction.entity.TransactionStatus;
 import com.ledgerx.transaction.entity.TransactionType;
 import com.ledgerx.transaction.repository.TransactionRepository;
 import com.ledgerx.wallet.entity.Wallet;
@@ -28,6 +31,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -41,6 +45,7 @@ public class TransferService {
     private final TransactionTemplate transactionTemplate;
     private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final FraudEvaluationService fraudEvaluationService;
+    private final FraudAlertService fraudAlertService;
     private final Clock clock;
 
     public TransferService(
@@ -52,6 +57,7 @@ public class TransferService {
             TransactionTemplate transactionTemplate,
             DeadlockRetryExecutor deadlockRetryExecutor,
             FraudEvaluationService fraudEvaluationService,
+            FraudAlertService fraudAlertService,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -62,6 +68,7 @@ public class TransferService {
         this.transactionTemplate = transactionTemplate;
         this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.fraudEvaluationService = fraudEvaluationService;
+        this.fraudAlertService = fraudAlertService;
         this.clock = clock;
     }
 
@@ -74,7 +81,6 @@ public class TransferService {
             throw new LedgerXException(ErrorCode.SELF_TRANSFER_NOT_ALLOWED, "Cannot transfer funds to your own wallet.");
         }
 
-        // Pre-commit INITIATED row so failed transfer attempts remain auditable even on rollback.
         Transaction initiated = transactionRecordService.createInitiated(
                 TransactionType.P2P_TRANSFER,
                 amount,
@@ -99,6 +105,37 @@ public class TransferService {
         }
     }
 
+    /**
+     * Admin approval path for a velocity-flagged PENDING_REVIEW transfer.
+     */
+    public TransactionResponseDto executeApprovedHeldTransfer(UUID transactionId) {
+        return deadlockRetryExecutor.executeWithRetry(() -> transactionTemplate.execute(status -> {
+            Instant now = Instant.now(clock);
+            Transaction tx = transactionRepository.findById(transactionId)
+                    .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Transaction not found."));
+            if (tx.getStatus() != TransactionStatus.PENDING_REVIEW) {
+                throw new LedgerXException(ErrorCode.INVALID_TRANSACTION_STATE, "Transaction is not pending review.");
+            }
+
+            Map<UUID, Wallet> locked = walletMutationService.lockWalletsInCanonicalOrder(
+                    tx.getSourceWalletId(), tx.getTargetWalletId()
+            );
+            Wallet sender = locked.get(tx.getSourceWalletId());
+            Wallet receiver = locked.get(tx.getTargetWalletId());
+            sender.requireActive();
+            receiver.requireActive();
+
+            return finalizeTransferPosting(tx, sender, receiver, tx.getAmount(), now);
+        }));
+    }
+
+    /**
+     * Admin rejection path for a velocity-flagged PENDING_REVIEW transfer.
+     */
+    public void rejectHeldTransfer(UUID transactionId, String reason) {
+        transactionRecordService.markFailed(transactionId, "FRAUD_REJECTED", reason);
+    }
+
     private TransactionResponseDto executeAtomicTransfer(
             UUID transactionId,
             UUID senderWalletId,
@@ -115,47 +152,83 @@ public class TransferService {
             sender.requireActive();
             receiver.requireActive();
 
-            // Evaluate rolling 24h limit INSIDE the sender wallet lock to prevent concurrent cap bypass!
+            // Evaluate rolling 24h limit + velocity INSIDE the sender wallet lock to prevent concurrent bypass!
             BigDecimal rolling24h = transactionRepository.sumOutgoingAmountSince(
                     sender.getUserId(), now.minus(Duration.ofHours(24))
             );
-            fraudEvaluationService.evaluateAndEnforceHardBlocks(new FraudCheckContext(
-                    sender.getUserId(), TransactionType.P2P_TRANSFER.name(), amount, true, rolling24h, 0
-            ));
-
-            sender.debit(amount, now);
-            receiver.credit(amount, now);
+            int windowMins = fraudAlertService.getVelocityWindowMinutesOrDefault();
+            long recentCount = transactionRepository.countOutgoingSince(
+                    sender.getUserId(), now.minus(Duration.ofMinutes(windowMins))
+            );
+            Optional<FraudViolation> holdViolation = fraudEvaluationService.evaluateAndEnforceHardBlocks(
+                    new FraudCheckContext(sender.getUserId(), TransactionType.P2P_TRANSFER.name(), amount, true, rolling24h, recentCount)
+            );
 
             Transaction tx = transactionRepository.findById(transactionId)
                     .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Transaction not found."));
-            tx.markProcessing(now);
-            tx.markSuccess(now);
-            transactionRepository.save(tx);
 
-            LedgerAccount senderAcc = ledgerAccountService.getByWalletId(sender.getId());
-            LedgerAccount receiverAcc = ledgerAccountService.getByWalletId(receiver.getId());
+            if (holdViolation.isPresent()) {
+                tx.markPendingReview(now);
+                transactionRepository.save(tx);
+                fraudAlertService.createAlert(tx.getId(), holdViolation.get().ruleId(), "HIGH");
+                return new TransactionResponseDto(
+                        tx.getReference(),
+                        tx.getType(),
+                        tx.getStatus(),
+                        MoneyUtils.format(tx.getAmount()),
+                        tx.getCurrency(),
+                        sender.getWalletCode(),
+                        receiver.getWalletCode(),
+                        tx.getDescription(),
+                        MoneyUtils.format(sender.getBalance()),
+                        null,
+                        null,
+                        tx.getCreatedAt(),
+                        null
+                );
+            }
 
-            ledgerPostingService.postDoubleEntry(new LedgerPostingCommand(tx.getId(), List.of(
-                    new LedgerLine(senderAcc.getId(), EntryType.DEBIT, amount, "INR", sender.getBalance(), "Transfer to " + receiver.getWalletCode()),
-                    new LedgerLine(receiverAcc.getId(), EntryType.CREDIT, amount, "INR", receiver.getBalance(), "Transfer from " + sender.getWalletCode())
-            )));
-
-            return new TransactionResponseDto(
-                    tx.getReference(),
-                    tx.getType(),
-                    tx.getStatus(),
-                    MoneyUtils.format(tx.getAmount()),
-                    tx.getCurrency(),
-                    sender.getWalletCode(),
-                    receiver.getWalletCode(),
-                    tx.getDescription(),
-                    MoneyUtils.format(sender.getBalance()),
-                    null,
-                    null,
-                    tx.getCreatedAt(),
-                    tx.getCompletedAt()
-            );
+            return finalizeTransferPosting(tx, sender, receiver, amount, now);
         });
+    }
+
+    private TransactionResponseDto finalizeTransferPosting(
+            Transaction tx,
+            Wallet sender,
+            Wallet receiver,
+            BigDecimal amount,
+            Instant now
+    ) {
+        sender.debit(amount, now);
+        receiver.credit(amount, now);
+
+        tx.markProcessing(now);
+        tx.markSuccess(now);
+        transactionRepository.save(tx);
+
+        LedgerAccount senderAcc = ledgerAccountService.getByWalletId(sender.getId());
+        LedgerAccount receiverAcc = ledgerAccountService.getByWalletId(receiver.getId());
+
+        ledgerPostingService.postDoubleEntry(new LedgerPostingCommand(tx.getId(), List.of(
+                new LedgerLine(senderAcc.getId(), EntryType.DEBIT, amount, "INR", sender.getBalance(), "Transfer to " + receiver.getWalletCode()),
+                new LedgerLine(receiverAcc.getId(), EntryType.CREDIT, amount, "INR", receiver.getBalance(), "Transfer from " + sender.getWalletCode())
+        )));
+
+        return new TransactionResponseDto(
+                tx.getReference(),
+                tx.getType(),
+                tx.getStatus(),
+                MoneyUtils.format(tx.getAmount()),
+                tx.getCurrency(),
+                sender.getWalletCode(),
+                receiver.getWalletCode(),
+                tx.getDescription(),
+                MoneyUtils.format(sender.getBalance()),
+                null,
+                null,
+                tx.getCreatedAt(),
+                tx.getCompletedAt()
+        );
     }
 
     private String sanitizeNote(String note) {
