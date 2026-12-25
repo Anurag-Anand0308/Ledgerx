@@ -9,6 +9,8 @@ target/
 .env
 .env.local
 .env.*.local
+*.local.env
+scripts/dev-accounts.local.env
 *.pem
 *.key
 

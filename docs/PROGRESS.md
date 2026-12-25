@@ -6,9 +6,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 5 Complete → Ready for **Phase 6: Testing, Containerization, CI/CD, Observability & Portfolio Polish**
-- **Current Step:** React + Vite + Tailwind CSS + Axios frontend (`ledgerx-frontend/`) built cleanly (`vite build`) and committed; awaiting approval for Phase 6
-- **Application Code Written:** Full `ledgerx-backend/` (`common`, `auth`, `user`, `wallet`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `notification`, `admin`, Flyway `V1`–`V5`, Docker Compose PG+Redis+Kafka) + full `ledgerx-frontend/` (auth pages, Customer/Merchant/Admin dashboards)
+- **Current Phase:** Phase 5 Complete + Dev Seeding Script Verified → Awaiting approval for **Phase 6**
+- **Current Step:** Added and live-verified idempotent API-driven `scripts/seed-dev-accounts.ps1` (all 10 E2E workflows passed on PostgreSQL 16 + Spring Boot 4.2.1); awaiting approval for Phase 6
+- **Application Code Written:** Full `ledgerx-backend/` (`common`, `auth`, `user`, `wallet`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `notification`, `admin`, Flyway `V1`–`V5`, Docker Compose PG+Redis+Kafka) + full `ledgerx-frontend/` (auth pages, Customer/Merchant/Admin dashboards) + `scripts/seed-dev-accounts.ps1`
 - **Last Updated:** 2026-12-25
 
 ---
@@ -90,6 +90,8 @@
 - [x] **Phase 5, Task 2:** Implemented `CustomerDashboard` (available balance & wallet card, Deposit/Withdraw/masked P2P lookup + Transfer/QR Pay tabs with auto-generated `Idempotency-Key`, paginated/filtered History with reference search, CSV statement export, and in-app Notifications inbox with single & bulk mark-read)
 - [x] **Phase 5, Task 3 (Phase 5 Complete!):** Implemented `MerchantDashboard` (settlement wallet, onboarding profile, QR payment request generator/cancel, full/partial refund form, recent transactions) and `AdminDashboard` (KPI summary, reconciliation runner/history, fraud alert review approve/reject queue, merchant approve/suspend, wallet freeze/unfreeze, read-only wallet table, users, and immutable audit logs)
 - [x] Verified production frontend bundle (`npm.cmd --prefix ledgerx-frontend run build` → `vite v6.4.6`, 0 errors) and audited all dashboard routes/DTOs against backend controllers
+- [x] **Dev-Only Account Seeding (`scripts/seed-dev-accounts.ps1`):** Added idempotent PowerShell seeding script using existing REST APIs only (verifies env-bootstrapped `ADMIN`, registers/logs in 2 `CUSTOMER`s + 1 `MERCHANT`, creates merchant profile, approves via admin API, deposits ₹10,000 simulated INR via `/deposits` with persistent marker + deterministic `Idempotency-Key`, loopback/non-`prod` guard, pre-flight length/mobile validation, RFC 7807 `fieldErrors` surfacing, zero hardcoded credentials or logged secrets) and updated `.env.example`, `.gitignore`, `README.md`
+- [x] **Live E2E Verification (Isolated PostgreSQL 16 DB):** Verified all 10 workflows live against Spring Boot `4.2.1` + PostgreSQL `16.16` — `ADMIN`/`CUSTOMER`×2/`MERCHANT` logins, initial `₹10,000.00` balances, P2P transfer (`₹500.00`), merchant approval (`ACTIVE`), QR merchant payment (`₹250.00`), transaction history counts (`C1=3, C2=2, M1=1`), ledger reconciliation (`MATCHED`, `debits=20750.00 == credits=20750.00`, `discrepancies=0`), and repeated seed runs (Runs 2 & 3 skipped deposits with zero balance mutation)
 
 ## Pending Tasks (Phase 6: Containerization, CI/CD, Observability & Benchmarks)
 

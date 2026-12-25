@@ -62,12 +62,31 @@ docker compose up -d --wait
 # 2. Build & run backend tests (uses Testcontainers PostgreSQL 16)
 .\ledgerx-backend\mvnw.cmd -f ledgerx-backend\pom.xml test
 
-# 3. Run the backend (profile: dev, port 8080)
+# 3. Run the backend (profile: dev, port 8080) with env-driven ADMIN bootstrap enabled
+$env:ADMIN_BOOTSTRAP_ENABLED="true"
+$env:ADMIN_BOOTSTRAP_EMAIL="admin@ledgerx.local"
+$env:ADMIN_BOOTSTRAP_MOBILE="9000000000"
+$env:ADMIN_BOOTSTRAP_FULL_NAME="LedgerX Admin"
+$env:ADMIN_BOOTSTRAP_PASSWORD="<your-strong-admin-password>"
 .\ledgerx-backend\mvnw.cmd -f ledgerx-backend\pom.xml spring-boot:run
 
-# 4. Install & run the React frontend (Vite proxies /api -> localhost:8080, port 5173)
+# 4. Seed local demo accounts (1 ADMIN check, 2 CUSTOMERs funded with INR 10,000, 1 approved MERCHANT)
+# Copy the ADMIN_BOOTSTRAP_* and SEED_* keys from .env.example into Git-ignored scripts\dev-accounts.local.env
+powershell -ExecutionPolicy Bypass -File .\scripts\seed-dev-accounts.ps1
+
+# 5. Install & run the React frontend (Vite proxies /api -> localhost:8080, port 5173)
 npm.cmd --prefix ledgerx-frontend install
 npm.cmd --prefix ledgerx-frontend run dev
 ```
+
+### Demo Accounts (Development Only)
+
+No credentials are hardcoded in code or migrations. Copy the `ADMIN_BOOTSTRAP_*` and `SEED_*` variables from [.env.example](.env.example) into the Git-ignored file `scripts/dev-accounts.local.env` (or export them as environment variables) and run `.\scripts\seed-dev-accounts.ps1`:
+
+- **ADMIN** — Bootstrapped on backend startup by `AdminBootstrapRunner` (verified by the script; never created directly).
+- **CUSTOMER 1 & CUSTOMER 2** — Registered via `POST /api/v1/auth/register` and funded with ₹10,000.00 simulated INR via `POST /api/v1/deposits` (protected by both a `DEV_SEED_INITIAL_FUNDING` marker check and a deterministic `Idempotency-Key`).
+- **MERCHANT** — Registered via `POST /api/v1/auth/register`, business profile submitted via `POST /api/v1/merchants/profile`, and approved via `POST /api/v1/admin/merchants/{merchantCode}/approve`.
+
+The seeding script enforces loopback-only URLs (`localhost`, `127.0.0.1`, `::1`), refuses `prod` profiles, never touches PostgreSQL directly, and never prints passwords or JWT tokens.
 
 *Active endpoints (dev profile):* `/swagger-ui.html`, `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/wallets/*`, `/api/v1/deposits`, `/api/v1/withdrawals`, `/api/v1/transfers`, `/api/v1/transactions/*`, `/api/v1/merchants/*`, `/api/v1/payments/*`, `/api/v1/refunds/*`, `/api/v1/notifications/*`, `/api/v1/admin/*`, `/actuator/health/*`.
