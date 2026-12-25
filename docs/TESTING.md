@@ -115,6 +115,9 @@ Compare & record: total elapsed time, retry count, throughput, and failure/exhau
 
 ### Measured Results Log *(Populated Only After Real Runs)*
 
-| Date | Scenario | Tool | Environment | TPS | p95 Latency | Invariant Result |
+| Date | Scenario | Tool | Environment | Outcome / Retries | Elapsed | Invariant Result |
 |---|---|---|---|---|---|---|
-| *(Pending Phase 6)* | — | — | — | — | — | — |
+| 2026-12-25 | Hot-wallet contention — **Pessimistic (`FOR UPDATE`)** (30 threads, ₹10 credits) | `ConcurrencyStressIntegrationTest` | Testcontainers PG `16-alpine`, Docker Desktop, Java `25.0.5.1`, Hikari pool `10` | **30/30 succeeded**, 0 retries | `237 ms` | Exact balance `₹300.00` (0 lost updates) |
+| 2026-12-25 | Hot-wallet contention — **Optimistic (`@Version`, max 5 retries)** (30 threads, ₹10 credits) | `ConcurrencyStressIntegrationTest` | Testcontainers PG `16-alpine`, Docker Desktop, Java `25.0.5.1`, Hikari pool `10` | **14/30 succeeded**, **101 retries**, **16 exhausted** | `236 ms` | Exact balance `₹140.00` (0 lost updates) |
+| 2026-12-25 | Double-spend race (50 threads × ₹100 on ₹1,000 wallet) | `ConcurrencyStressIntegrationTest` | Testcontainers PG `16-alpine` | **10 succeeded**, **40 `INSUFFICIENT_FUNDS`** | — | Balance `₹0.00`, all 5 invariants PASSED |
+| 2026-12-25 | Opposite-direction deadlock (25 `A→B` + 25 `B→A` simultaneous) | `ConcurrencyStressIntegrationTest` | Testcontainers PG `16-alpine` | **50/50 succeeded**, 0 unhandled deadlocks | — | `A=₹5,000.00`, `B=₹5,000.00`, all 5 invariants PASSED |

@@ -1,5 +1,6 @@
 package com.ledgerx.transaction.service;
 
+import com.ledgerx.common.concurrency.DeadlockRetryExecutor;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
@@ -39,6 +40,7 @@ public class DepositService {
     private final TransactionRepository transactionRepository;
     private final SimulatedPaymentGateway paymentGateway;
     private final TransactionTemplate transactionTemplate;
+    private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final Clock clock;
 
     public DepositService(
@@ -49,6 +51,7 @@ public class DepositService {
             TransactionRepository transactionRepository,
             SimulatedPaymentGateway paymentGateway,
             TransactionTemplate transactionTemplate,
+            DeadlockRetryExecutor deadlockRetryExecutor,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -58,6 +61,7 @@ public class DepositService {
         this.transactionRepository = transactionRepository;
         this.paymentGateway = paymentGateway;
         this.transactionTemplate = transactionTemplate;
+        this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.clock = clock;
     }
 
@@ -95,7 +99,7 @@ public class DepositService {
 
         // Step 3: Atomically lock wallet, re-check ACTIVE (TOCTOU guard), credit, and post double-entry ledger.
         try {
-            return transactionTemplate.execute(status -> {
+            return deadlockRetryExecutor.executeWithRetry(() -> transactionTemplate.execute(status -> {
                 Instant now = Instant.now(clock);
                 Wallet lockedWallet = walletMutationService.lockWallet(previewWallet.getId());
                 lockedWallet.requireActive();
@@ -131,7 +135,7 @@ public class DepositService {
                         tx.getCreatedAt(),
                         tx.getCompletedAt()
                 );
-            });
+            }));
         } catch (LedgerXException ex) {
             transactionRecordService.markFailed(initiated.getId(), ex.getErrorCode().name(), ex.getMessage());
             throw ex;

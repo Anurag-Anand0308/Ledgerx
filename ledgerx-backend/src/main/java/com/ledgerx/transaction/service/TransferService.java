@@ -1,5 +1,6 @@
 package com.ledgerx.transaction.service;
 
+import com.ledgerx.common.concurrency.DeadlockRetryExecutor;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
@@ -35,6 +36,7 @@ public class TransferService {
     private final TransactionRecordService transactionRecordService;
     private final TransactionRepository transactionRepository;
     private final TransactionTemplate transactionTemplate;
+    private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final Clock clock;
 
     public TransferService(
@@ -44,6 +46,7 @@ public class TransferService {
             TransactionRecordService transactionRecordService,
             TransactionRepository transactionRepository,
             TransactionTemplate transactionTemplate,
+            DeadlockRetryExecutor deadlockRetryExecutor,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -52,6 +55,7 @@ public class TransferService {
         this.transactionRecordService = transactionRecordService;
         this.transactionRepository = transactionRepository;
         this.transactionTemplate = transactionTemplate;
+        this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.clock = clock;
     }
 
@@ -77,7 +81,9 @@ public class TransferService {
         );
 
         try {
-            return executeAtomicTransfer(initiated.getId(), senderPreview.getId(), receiverPreview.getId(), amount);
+            return deadlockRetryExecutor.executeWithRetry(() ->
+                    executeAtomicTransfer(initiated.getId(), senderPreview.getId(), receiverPreview.getId(), amount)
+            );
         } catch (LedgerXException ex) {
             transactionRecordService.markFailed(initiated.getId(), ex.getErrorCode().name(), ex.getMessage());
             throw ex;

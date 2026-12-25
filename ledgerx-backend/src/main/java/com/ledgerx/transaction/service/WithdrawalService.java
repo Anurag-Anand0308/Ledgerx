@@ -1,5 +1,6 @@
 package com.ledgerx.transaction.service;
 
+import com.ledgerx.common.concurrency.DeadlockRetryExecutor;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.validation.MoneyUtils;
@@ -40,6 +41,7 @@ public class WithdrawalService {
     private final TransactionRepository transactionRepository;
     private final SimulatedPaymentGateway paymentGateway;
     private final TransactionTemplate transactionTemplate;
+    private final DeadlockRetryExecutor deadlockRetryExecutor;
     private final Clock clock;
 
     public WithdrawalService(
@@ -51,6 +53,7 @@ public class WithdrawalService {
             TransactionRepository transactionRepository,
             SimulatedPaymentGateway paymentGateway,
             TransactionTemplate transactionTemplate,
+            DeadlockRetryExecutor deadlockRetryExecutor,
             Clock clock
     ) {
         this.walletMutationService = walletMutationService;
@@ -61,6 +64,7 @@ public class WithdrawalService {
         this.transactionRepository = transactionRepository;
         this.paymentGateway = paymentGateway;
         this.transactionTemplate = transactionTemplate;
+        this.deadlockRetryExecutor = deadlockRetryExecutor;
         this.clock = clock;
     }
 
@@ -85,7 +89,7 @@ public class WithdrawalService {
         // Step 2: Atomically lock wallet, debit balance (prevents double-spend while payout runs), and post ledger.
         BigDecimal balanceAfterDebit;
         try {
-            balanceAfterDebit = transactionTemplate.execute(status -> {
+            balanceAfterDebit = deadlockRetryExecutor.executeWithRetry(() -> transactionTemplate.execute(status -> {
                 Instant now = Instant.now(clock);
                 Wallet lockedWallet = walletMutationService.lockWallet(previewWallet.getId());
                 lockedWallet.requireActive();
@@ -105,7 +109,7 @@ public class WithdrawalService {
                 )));
 
                 return lockedWallet.getBalance();
-            });
+            }));
         } catch (LedgerXException ex) {
             transactionRecordService.markFailed(initiated.getId(), ex.getErrorCode().name(), ex.getMessage());
             throw ex;
@@ -142,7 +146,8 @@ public class WithdrawalService {
         }
 
         // Step 4: Payout failed -> compensate with linked REVERSAL transaction & credit funds back atomically!
-        transactionTemplate.executeWithoutResult(status -> {
+        deadlockRetryExecutor.executeWithRetry(() -> {
+            transactionTemplate.executeWithoutResult(status -> {
             Instant now = Instant.now(clock);
             Wallet lockedWallet = walletMutationService.lockWallet(previewWallet.getId());
             lockedWallet.credit(amount, now);
@@ -176,6 +181,8 @@ public class WithdrawalService {
                     new LedgerLine(clearingAccount.getId(), EntryType.DEBIT, amount, "INR", null, "Withdrawal reversal clearing"),
                     new LedgerLine(walletAccount.getId(), EntryType.CREDIT, amount, "INR", lockedWallet.getBalance(), "Withdrawal auto-reversal to " + lockedWallet.getWalletCode())
             )));
+            });
+            return null;
         });
 
         throw new LedgerXException(

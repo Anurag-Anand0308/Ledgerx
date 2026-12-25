@@ -7,8 +7,8 @@
 ## Current Status
 
 - **Current Phase:** Phase 3 — Financial Reliability (PostgreSQL Only)
-- **Current Step:** Task 1 complete (Flyway `V3` + Idempotency Gate verified — 47/47 tests passing) — awaiting approval for Task 2 (`DeadlockRetryExecutor` + concurrency suite + optimistic vs. pessimistic comparison)
-- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction` (+ `idempotency`), Flyway `V1`–`V3`
+- **Current Step:** Task 2 complete (`DeadlockRetryExecutor`, 50-thread stress suite & locking benchmark verified — 53/53 tests passing) — awaiting approval for Task 3 (core `fraud` limits)
+- **Application Code Written:** `common` (+ `concurrency`), `user`, `wallet`, `auth`, `ledger`, `transaction` (+ `idempotency`), Flyway `V1`–`V3`
 - **Last Updated:** 2026-12-25
 
 ---
@@ -68,11 +68,12 @@
 
 - [x] **Phase 3, Task 1:** Added `V3__reliability_idempotency_reconciliation.sql` (`idempotency_keys`, seeded `fraud_rules`, `reconciliation_runs`, `reconciliation_discrepancies`), implemented `CanonicalRequestHasher` (SHA-256 length-prefixed sorted fields) and `IdempotencyService` (atomic `INSERT ... ON CONFLICT DO NOTHING`, cached `2xx` + deterministic `4xx` replay, `422` payload mismatch, `409` in-progress + `Retry-After: 1`, `Idempotent-Replayed: true`), wired into `/deposits`, `/withdrawals`, `/transfers`, added `FinancialInvariantVerifier`, and verified `.\mvnw.cmd -o test`: **`Tests run: 47, Failures: 0, Errors: 0, Skipped: 0`** in `44.404s` (including 20-thread simultaneous duplicate key race!)
 
+- [x] **Phase 3, Task 2:** Implemented `DeadlockRetryExecutor` (wrapping outside `TransactionTemplate` with exponential backoff + jitter), wired into `DepositService` / `WithdrawalService` / `TransferService`, added `DeadlockRetryExecutorTest` + `ConcurrencyStressIntegrationTest` (50-thread double-spend: exact 10/40; 50-thread `A↔B`: 50/50 with 0 deadlocks; 30-thread locking benchmark recorded in [TESTING.md](TESTING.md)), verified `.\mvnw.cmd -o test`: **`Tests run: 53, Failures: 0, Errors: 0, Skipped: 0`**
+
 ---
 
 ## Pending Tasks (Phase 3: Financial Reliability — PostgreSQL Only)
 
-- [ ] **Phase 3, Task 2:** `DeadlockRetryExecutor` (outside `@Transactional`!) + multi-threaded Testcontainers concurrency suite (`50` double-spend race, `A↔B` opposite-direction deadlock, `20` simultaneous idempotency keys) + optimistic vs. pessimistic locking comparison test
 - [ ] **Phase 3, Task 3:** Core `fraud` limits (`MIN_SINGLE_TX`, `MAX_SINGLE_TX`, rolling 24h `DAILY_AMOUNT_LIMIT` via Strategy pattern)
 - [ ] **Phase 3, Task 4:** Linked `refund` / full `reversal` engine (with parent tx lock + concurrent partial refund test) + `reconciliation` service/job + minimal `admin` freeze/unfreeze/reconcile endpoints
 
@@ -104,5 +105,5 @@
 
 ## Next Steps
 
-1. Review Phase 3, Task 1 (Flyway `V3` + Idempotency Gate).
-2. Approve **Phase 3, Task 2:** `DeadlockRetryExecutor` + **50-thread Double-Spend & Deadlock Concurrency Tests** + **Optimistic vs. Pessimistic Locking Comparison**.
+1. Review Phase 3, Task 2 concurrency results & the real locking benchmark in [TESTING.md](TESTING.md).
+2. Approve **Phase 3, Task 3:** Core **`fraud` limits** (`MIN_SINGLE_TX`, `MAX_SINGLE_TX`, rolling 24h `DAILY_AMOUNT_LIMIT` using the Strategy pattern) wired into `DepositService`, `WithdrawalService`, and `TransferService`.
