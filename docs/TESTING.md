@@ -108,10 +108,11 @@ Compare & record: total elapsed time, retry count, throughput, and failure/exhau
 
 ## 7. Load Testing Plan (Phase 6 — k6 / JMeter)
 
-- **Smoke Test:** 5 VUs, 30s — verify zero 5xx errors.
-- **Steady P2P Load:** 20–50 VUs across 100 distinct wallets (low contention) — measure p50/p95/p99 latency & TPS against NFR targets in [SRS.md §7](SRS.md#7-non-functional-requirements-measurable-targets).
-- **Hot-Wallet Contention:** 20 VUs paying 1 merchant wallet — observe lock wait time & HikariCP pool usage in Grafana.
-- **Post-Test Gate:** Run reconciliation invariant check — **0 discrepancies required**.
+- **Script:** [load-tests/p2p-transfer.js](../load-tests/p2p-transfer.js) *(ready to run; requires local k6 install — zero fabricated numbers recorded)*
+- **Smoke Test:** 5 VUs, 30s — verify zero 5xx errors (`MODE=smoke`).
+- **Steady P2P Load:** 20 VUs, 1m (`MODE=steady`) — measure p50/p95/p99 latency & TPS against NFR targets in [SRS.md §7](SRS.md#7-non-functional-requirements-measurable-targets).
+- **Hot-Wallet Contention:** 20 VUs paying 1 merchant wallet — observe lock wait time & HikariCP pool usage in Grafana (`http://127.0.0.1:3000`).
+- **Post-Test Gate:** Run reconciliation invariant check (`POST /api/v1/admin/reconciliation/run`) — **0 discrepancies required**.
 
 ### Measured Results Log *(Populated Only After Real Runs)*
 
