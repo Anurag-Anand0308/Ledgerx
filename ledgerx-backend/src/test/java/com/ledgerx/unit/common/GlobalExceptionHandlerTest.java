@@ -39,7 +39,8 @@ class GlobalExceptionHandlerTest {
                 Map.of("walletCode", "LDX-W-TEST")
         );
 
-        ProblemDetail problem = handler.handleLedgerXException(ex, request);
+        ProblemDetail problem = handler.handleLedgerXException(ex, request).getBody();
+        assertThat(problem).isNotNull();
 
         assertThat(problem.getStatus()).isEqualTo(422);
         assertThat(problem.getTitle()).isEqualTo("Insufficient Funds");

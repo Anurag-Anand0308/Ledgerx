@@ -2,7 +2,7 @@
 
 > A production-inspired digital wallet and payment platform built with **Java 25**, **Spring Boot 4.2.1**, **PostgreSQL**, and **React** — engineered to demonstrate financial data consistency, double-entry accounting, concurrency control, idempotency, and event-driven reliability.
 
-> **Project Status:** Phase 2 Complete — Ready for Phase 3 (Financial Reliability)  
+> **Project Status:** Phase 3 — Financial Reliability (Task 1 Complete: Idempotency Gate)  
 > **Currency:** INR (`₹`) — Simulated funds only (no real banking integration)  
 > **Architecture:** Modular Monolith (incremental infrastructure adoption)
 

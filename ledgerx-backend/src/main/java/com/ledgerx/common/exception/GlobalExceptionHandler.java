@@ -36,7 +36,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(LedgerXException.class)
-    public ProblemDetail handleLedgerXException(LedgerXException ex, HttpServletRequest request) {
+    public org.springframework.http.ResponseEntity<ProblemDetail> handleLedgerXException(
+            LedgerXException ex,
+            HttpServletRequest request
+    ) {
         ErrorCode code = ex.getErrorCode();
         if (code.getStatus().is5xxServerError()) {
             log.error("Server error [{}] on {}: {}", code, request.getRequestURI(), ex.getMessage(), ex);
@@ -45,7 +48,13 @@ public class GlobalExceptionHandler {
         }
         ProblemDetail problem = buildProblemDetail(code, ex.getMessage(), request);
         ex.getProperties().forEach(problem::setProperty);
-        return problem;
+
+        org.springframework.http.ResponseEntity.BodyBuilder builder =
+                org.springframework.http.ResponseEntity.status(code.getStatus());
+        if (code == ErrorCode.IDEMPOTENCY_REQUEST_IN_PROGRESS) {
+            builder.header("Retry-After", "1");
+        }
+        return builder.body(problem);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

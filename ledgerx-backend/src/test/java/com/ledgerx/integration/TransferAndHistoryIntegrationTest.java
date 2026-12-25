@@ -93,6 +93,7 @@ class TransferAndHistoryIntegrationTest {
         // Fund Alice with ₹1000.00
         mockMvc.perform(post("/api/v1/deposits")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + aliceToken)
+                        .header("Idempotency-Key", "p2p-dep-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amount": "1000.00" }
@@ -102,6 +103,7 @@ class TransferAndHistoryIntegrationTest {
         // Self-transfer blocked -> 400
         mockMvc.perform(post("/api/v1/transfers")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + aliceToken)
+                        .header("Idempotency-Key", "p2p-self-002")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "recipientWalletCode": "%s", "amount": "10.00" }
@@ -112,6 +114,7 @@ class TransferAndHistoryIntegrationTest {
         // Alice -> Bob ₹350.00
         MvcResult txRes = mockMvc.perform(post("/api/v1/transfers")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + aliceToken)
+                        .header("Idempotency-Key", "p2p-transfer-003")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "recipientWalletCode": "%s", "amount": "350.00", "description": "Rent share" }
@@ -130,6 +133,7 @@ class TransferAndHistoryIntegrationTest {
         // Insufficient funds -> 422
         mockMvc.perform(post("/api/v1/transfers")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + aliceToken)
+                        .header("Idempotency-Key", "p2p-insuff-004")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "recipientWalletCode": "%s", "amount": "999.00" }
@@ -142,6 +146,7 @@ class TransferAndHistoryIntegrationTest {
         jdbcTemplate.update("UPDATE wallets SET status = 'FROZEN', frozen_reason = 'Check' WHERE id = ?", bobWallet.getId());
         mockMvc.perform(post("/api/v1/transfers")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + aliceToken)
+                        .header("Idempotency-Key", "p2p-frozen-005")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "recipientWalletCode": "%s", "amount": "10.00" }

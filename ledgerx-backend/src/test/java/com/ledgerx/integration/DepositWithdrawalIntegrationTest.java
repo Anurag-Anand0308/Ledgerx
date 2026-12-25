@@ -89,6 +89,7 @@ class DepositWithdrawalIntegrationTest {
         // 1. Successful deposit ₹1000.00
         mockMvc.perform(post("/api/v1/deposits")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "dw-dep-success-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amount": "1000.00", "description": "Initial top-up" }
@@ -101,6 +102,7 @@ class DepositWithdrawalIntegrationTest {
         // 2. Declined deposit -> 422, balance unchanged, FAILED tx retained with 0 ledger entries
         MvcResult declinedDep = mockMvc.perform(post("/api/v1/deposits")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "dw-dep-decline-002")
                         .header(DepositWithdrawalController.MOCK_GATEWAY_HEADER, "DECLINED")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -119,6 +121,7 @@ class DepositWithdrawalIntegrationTest {
         // 3. Successful withdrawal ₹350.00 -> balance ₹650.00
         mockMvc.perform(post("/api/v1/withdrawals")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "dw-wdr-success-003")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amount": "350.00", "destinationReference": "HDFC000123456789" }
@@ -131,6 +134,7 @@ class DepositWithdrawalIntegrationTest {
         // 4. Over-withdrawal ₹999.00 -> 422 INSUFFICIENT_FUNDS
         mockMvc.perform(post("/api/v1/withdrawals")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "dw-wdr-over-004")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amount": "999.00", "destinationReference": "HDFC000123456789" }
@@ -141,6 +145,7 @@ class DepositWithdrawalIntegrationTest {
         // 5. Declined payout withdrawal ₹200.00 -> auto-REVERSED, linked REVERSAL tx created, balance restored to ₹650.00!
         MvcResult declinedWdr = mockMvc.perform(post("/api/v1/withdrawals")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "dw-wdr-decline-005")
                         .header(DepositWithdrawalController.MOCK_GATEWAY_HEADER, "DECLINED")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -170,6 +175,7 @@ class DepositWithdrawalIntegrationTest {
         jdbcTemplate.update("UPDATE wallets SET status = 'FROZEN', frozen_reason = 'Test' WHERE id = ?", wallet.getId());
         mockMvc.perform(post("/api/v1/deposits")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .header("Idempotency-Key", "dw-dep-frozen-006")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "amount": "50.00" }
