@@ -21,6 +21,7 @@ public enum ErrorCode {
     INVALID_TRANSACTION_STATE(HttpStatus.CONFLICT, "invalid-transaction-state", "Invalid Transaction State"),
     GATEWAY_DECLINED(HttpStatus.UNPROCESSABLE_CONTENT, "gateway-declined", "Payment Gateway Declined"),
     PAYMENT_REQUEST_EXPIRED(HttpStatus.GONE, "payment-request-expired", "Payment Request Expired"),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "too-many-requests", "Too Many Requests"),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "service-unavailable", "Service Unavailable"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Internal Server Error");
 

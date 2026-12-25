@@ -6,9 +6,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 4 — Advanced Backend Features
-- **Current Step:** Task 3 complete (Transactional Outbox + Kafka + In-App Notifications verified — 61/61 tests passing) — awaiting approval for Task 4 (**Redis** non-authoritative metadata cache & rate limiting)
-- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `notification` (Outbox + Kafka), `admin`, Flyway `V1`–`V5`
+- **Current Phase:** Phase 4 Complete → Ready for **Phase 5: Frontend Development (React + Vite + Tailwind CSS + Axios)**
+- **Current Step:** Entire backend (Phases 1–4) complete — **64/64 tests passing**! Awaiting approval for Phase 5, Task 1 (React/Vite/Tailwind scaffold + Auth & Axios interceptor)
+- **Application Code Written:** Full `ledgerx-backend/` (`common`, `auth`, `user`, `wallet`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `notification`, `admin`, Flyway `V1`–`V5`, Docker Compose PG+Redis+Kafka)
 - **Last Updated:** 2026-12-25
 
 ---
@@ -80,11 +80,19 @@
 
 - [x] **Phase 4, Task 3:** Added Apache Kafka (KRaft mode) to `docker-compose.yml` and `spring-boot-starter-kafka:4.2.1` to `pom.xml`, implemented `com.ledgerx.notification.*` (`OutboxEventService` `Propagation.MANDATORY`, `OutboxRelayService` `FOR UPDATE SKIP LOCKED` + exponential backoff, `KafkaOutboxPublisher`, `NotificationKafkaListener`, idempotent `NotificationService` via `processed_events`, `NotificationController` `/api/v1/notifications/*`), wired outbox inserts into Deposit/Withdrawal/Transfer/Payment/Refund, and verified `OutboxAndNotificationIntegrationTest`: **`Tests run: 61, Failures: 0, Errors: 0, Skipped: 0`**
 
+- [x] **Phase 4, Task 4 (Phase 4 & Entire Backend Complete!):** Added `redis:7-alpine` to `docker-compose.yml` and `spring-boot-starter-data-redis:4.2.1` to `pom.xml`, implemented `MetadataCachePort` (`NoOp` / `RedisMetadataCache` blocking wallet balance keys per `ADR-002` + graceful PG fallback) and `LoginRateLimiter` (`NoOp` / `RedisLoginRateLimiter` failing open to DB lockout), wired into `MerchantService` and `AuthService`, added `ErrorCode.TOO_MANY_REQUESTS` (`429`) + `RedisNonAuthoritativeTest`, and verified **`Tests run: 64, Failures: 0, Errors: 0, Skipped: 0`**
+
 ---
 
-## Pending Tasks (Phase 4: Advanced Backend Features — Introduces Redis & Kafka!)
+## Pending Tasks (Phase 5: Frontend Development — React + Vite + Tailwind CSS + Axios)
 
-- [ ] **Phase 4, Task 4 (Completes Phase 4!):** **Redis** (non-authoritative caching for merchant/QR metadata & login/API rate limiting — **never** wallet balance SoT!) + fail-safe fallback when Redis is down
+- [ ] **Phase 5, Task 1:** Scaffold `ledgerx-frontend/` (Vite + React + Tailwind CSS + Axios) with in-memory JWT + automatic refresh-cookie interceptor, Login/Register pages, and protected routing by role
+- [ ] **Phase 5, Task 2:** Customer Dashboard (wallet card, Deposit, Withdrawal, masked P2P lookup + Transfer, auto-generated `Idempotency-Key` per user action, History + filters + CSV export, Notification inbox)
+- [ ] **Phase 5, Task 3:** Merchant Dashboard (onboarding profile, QR payment request generator, receipts, partial/full refund UI) & Admin Dashboard (summary KPIs, merchant approval, wallet freeze/unfreeze, fraud alert review queue, reconciliation runner, immutable audit logs)
+
+## Pending Tasks (Phase 6: Containerization, CI/CD, Observability & Benchmarks)
+
+- [ ] Backend/Frontend Dockerfiles, full `docker-compose.yml`, Actuator + Prometheus + Grafana dashboards, GitHub Actions CI, k6 load testing (with measured results), and final portfolio README polish
 
 ---
 
@@ -114,5 +122,5 @@
 
 ## Next Steps
 
-1. Review Phase 4, Task 3 (Transactional Outbox + Kafka + In-App Notifications).
-2. Approve **Phase 4, Task 4:** **Redis** (strictly non-authoritative metadata cache & auth rate limiting, with graceful DB fallback) — completing **Phase 4: Advanced Backend Features**!
+1. Review **Phase 4 (Entire Backend!)** completion (64/64 tests green, 11 clean commits on `main`).
+2. Approve **Phase 5, Task 1:** Scaffold **`ledgerx-frontend/`** (React + Vite + Tailwind CSS + Axios) with auth pages and automatic token-refresh interceptor!

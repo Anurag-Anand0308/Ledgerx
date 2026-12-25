@@ -1,6 +1,7 @@
 package com.ledgerx.payment.service;
 
 import com.ledgerx.audit.service.AuditLogService;
+import com.ledgerx.common.cache.MetadataCachePort;
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.payment.dto.CreateMerchantProfileRequest;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -20,16 +22,25 @@ import java.util.UUID;
 @Service
 public class MerchantService {
 
+    private static final String CACHE_PREFIX = "ledgerx:merchant:meta:";
+    private static final Duration CACHE_TTL = Duration.ofMinutes(10);
     private static final char[] ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ".toCharArray();
     private final SecureRandom secureRandom = new SecureRandom();
 
     private final MerchantRepository merchantRepository;
     private final AuditLogService auditLogService;
+    private final MetadataCachePort metadataCache;
     private final Clock clock;
 
-    public MerchantService(MerchantRepository merchantRepository, AuditLogService auditLogService, Clock clock) {
+    public MerchantService(
+            MerchantRepository merchantRepository,
+            AuditLogService auditLogService,
+            MetadataCachePort metadataCache,
+            Clock clock
+    ) {
         this.merchantRepository = merchantRepository;
         this.auditLogService = auditLogService;
+        this.metadataCache = metadataCache;
         this.clock = clock;
     }
 
@@ -52,9 +63,16 @@ public class MerchantService {
 
     @Transactional(readOnly = true)
     public MerchantDto getMyProfile(UUID userId) {
-        Merchant merchant = merchantRepository.findByUserId(userId)
-                .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Merchant profile not found."));
-        return toDto(merchant);
+        return metadataCache.getOrLoad(
+                CACHE_PREFIX + userId,
+                MerchantDto.class,
+                CACHE_TTL,
+                () -> {
+                    Merchant merchant = merchantRepository.findByUserId(userId)
+                            .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Merchant profile not found."));
+                    return toDto(merchant);
+                }
+        );
     }
 
     @Transactional(readOnly = true)
@@ -73,6 +91,7 @@ public class MerchantService {
                 .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Merchant not found."));
         String before = merchant.getApprovalStatus().name();
         merchant.approve(adminUserId, Instant.now(clock));
+        metadataCache.evict(CACHE_PREFIX + merchant.getUserId());
         auditLogService.record(
                 adminUserId, "ADMIN", "MERCHANT_APPROVED", "MERCHANT", merchant.getId(),
                 Map.of("approvalStatus", before),
@@ -88,6 +107,7 @@ public class MerchantService {
                 .orElseThrow(() -> new LedgerXException(ErrorCode.RESOURCE_NOT_FOUND, "Merchant not found."));
         String before = merchant.getApprovalStatus().name();
         merchant.suspend(Instant.now(clock));
+        metadataCache.evict(CACHE_PREFIX + merchant.getUserId());
         auditLogService.record(
                 adminUserId, "ADMIN", "MERCHANT_SUSPENDED", "MERCHANT", merchant.getId(),
                 Map.of("approvalStatus", before),

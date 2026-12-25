@@ -11,6 +11,7 @@ import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
 import com.ledgerx.common.security.AuthProperties;
 import com.ledgerx.common.security.JwtService;
+import com.ledgerx.common.security.LoginRateLimiter;
 import com.ledgerx.user.entity.User;
 import com.ledgerx.user.entity.UserRole;
 import com.ledgerx.user.entity.UserStatus;
@@ -39,6 +40,7 @@ public class AuthService {
     private final PasswordResetDeliveryPort resetDeliveryPort;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final LoginRateLimiter loginRateLimiter;
     private final AuthProperties authProperties;
     private final Clock clock;
 
@@ -51,6 +53,7 @@ public class AuthService {
             PasswordResetDeliveryPort resetDeliveryPort,
             JwtService jwtService,
             PasswordEncoder passwordEncoder,
+            LoginRateLimiter loginRateLimiter,
             AuthProperties authProperties,
             Clock clock
     ) {
@@ -62,6 +65,7 @@ public class AuthService {
         this.resetDeliveryPort = resetDeliveryPort;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
+        this.loginRateLimiter = loginRateLimiter;
         this.authProperties = authProperties;
         this.clock = clock;
     }
@@ -102,6 +106,7 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public AuthSessionResult login(LoginRequest request) {
+        loginRateLimiter.checkAllowed(request.email());
         User user = userService.findByEmail(request.email())
                 .orElseThrow(() -> new LedgerXException(ErrorCode.UNAUTHORIZED, "Invalid email or password."));
 

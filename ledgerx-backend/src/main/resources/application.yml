@@ -38,6 +38,11 @@ spring:
       enable-auto-commit: false
     listener:
       auto-startup: ${KAFKA_ENABLED:false}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
 
 server:
   port: ${SERVER_PORT:8080}
@@ -53,6 +58,9 @@ management:
       probes:
         enabled: true
       show-details: never
+  health:
+    redis:
+      enabled: ${REDIS_ENABLED:false}
 
 ledgerx:
   auth:
@@ -81,3 +89,5 @@ ledgerx:
     max-retries: 5
   kafka:
     enabled: ${KAFKA_ENABLED:false}
+  redis:
+    enabled: ${REDIS_ENABLED:false}
