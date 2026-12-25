@@ -1,7 +1,11 @@
 package com.ledgerx.admin.controller;
 
 import com.ledgerx.admin.dto.AdminReasonRequest;
+import com.ledgerx.audit.dto.AuditLogDto;
+import com.ledgerx.audit.service.AuditLogService;
 import com.ledgerx.common.security.AuthenticatedUser;
+import com.ledgerx.payment.dto.MerchantDto;
+import com.ledgerx.payment.service.MerchantService;
 import com.ledgerx.reconciliation.dto.ReconciliationRunDto;
 import com.ledgerx.reconciliation.service.ReconciliationService;
 import com.ledgerx.refund.dto.RefundResponseDto;
@@ -22,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Orchestration façade only (owns zero repositories/tables per HLD.md).
@@ -30,36 +35,79 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Administration", description = "Wallet freeze/unfreeze, transaction reversal, and reconciliation controls")
+@Tag(name = "Administration", description = "Merchant approval, wallet freeze/unfreeze, reversal, reconciliation, and audit logs")
 public class AdminController {
 
     private final WalletMutationService walletMutationService;
     private final RefundService refundService;
     private final ReconciliationService reconciliationService;
+    private final MerchantService merchantService;
+    private final AuditLogService auditLogService;
 
     public AdminController(
             WalletMutationService walletMutationService,
             RefundService refundService,
-            ReconciliationService reconciliationService
+            ReconciliationService reconciliationService,
+            MerchantService merchantService,
+            AuditLogService auditLogService
     ) {
         this.walletMutationService = walletMutationService;
         this.refundService = refundService;
         this.reconciliationService = reconciliationService;
+        this.merchantService = merchantService;
+        this.auditLogService = auditLogService;
+    }
+
+    @PostMapping("/merchants/{merchantCode}/approve")
+    @Operation(summary = "Approve a PENDING_APPROVAL merchant so they can accept payments")
+    public MerchantDto approveMerchant(
+            @PathVariable String merchantCode,
+            @AuthenticationPrincipal AuthenticatedUser admin,
+            @Valid @RequestBody AdminReasonRequest request
+    ) {
+        return merchantService.approveMerchant(admin.userId(), merchantCode, request.reason());
+    }
+
+    @PostMapping("/merchants/{merchantCode}/suspend")
+    @Operation(summary = "Suspend a merchant account")
+    public MerchantDto suspendMerchant(
+            @PathVariable String merchantCode,
+            @AuthenticationPrincipal AuthenticatedUser admin,
+            @Valid @RequestBody AdminReasonRequest request
+    ) {
+        return merchantService.suspendMerchant(admin.userId(), merchantCode, request.reason());
     }
 
     @PostMapping("/wallets/{walletCode}/freeze")
     @Operation(summary = "Freeze a wallet with a mandatory reason")
     public WalletDto freezeWallet(
             @PathVariable String walletCode,
+            @AuthenticationPrincipal AuthenticatedUser admin,
             @Valid @RequestBody AdminReasonRequest request
     ) {
-        return walletMutationService.freezeWallet(walletCode, request.reason());
+        WalletDto updated = walletMutationService.freezeWallet(walletCode, request.reason());
+        auditLogService.record(
+                admin.userId(), "ADMIN", "WALLET_FROZEN", "WALLET", null,
+                null, Map.of("walletCode", updated.walletCode(), "status", updated.status().name()),
+                request.reason()
+        );
+        return updated;
     }
 
     @PostMapping("/wallets/{walletCode}/unfreeze")
     @Operation(summary = "Restore a frozen wallet to ACTIVE")
-    public WalletDto unfreezeWallet(@PathVariable String walletCode) {
-        return walletMutationService.unfreezeWallet(walletCode);
+    public WalletDto unfreezeWallet(
+            @PathVariable String walletCode,
+            @AuthenticationPrincipal AuthenticatedUser admin
+    ) {
+        WalletDto updated = walletMutationService.unfreezeWallet(walletCode);
+        auditLogService.record(
+                admin.userId(), "ADMIN", "WALLET_UNFROZEN", "WALLET", null,
+                Map.of("status", "FROZEN"),
+                Map.of("walletCode", updated.walletCode(), "status", updated.status().name()),
+                "Admin unfreeze"
+        );
+        return updated;
     }
 
     @PostMapping("/transactions/{reference}/reverse")
@@ -69,7 +117,14 @@ public class AdminController {
             @AuthenticationPrincipal AuthenticatedUser admin,
             @Valid @RequestBody AdminReasonRequest request
     ) {
-        return refundService.reverseFullTransaction(admin.userId(), reference, request.reason());
+        RefundResponseDto result = refundService.reverseFullTransaction(admin.userId(), reference, request.reason());
+        auditLogService.record(
+                admin.userId(), "ADMIN", "TRANSACTION_REVERSED", "TRANSACTION", null,
+                Map.of("reference", reference, "status", "SUCCESS"),
+                Map.of("reversalReference", result.reference(), "status", "REVERSED"),
+                request.reason()
+        );
+        return result;
     }
 
     @PostMapping("/reconciliation/run")
@@ -84,5 +139,11 @@ public class AdminController {
             @RequestParam(defaultValue = "20") int limit
     ) {
         return reconciliationService.getRecentRuns(limit);
+    }
+
+    @GetMapping("/audit-logs")
+    @Operation(summary = "View recent immutable audit log records")
+    public List<AuditLogDto> listAuditLogs(@RequestParam(defaultValue = "50") int limit) {
+        return auditLogService.getRecent(limit);
     }
 }
