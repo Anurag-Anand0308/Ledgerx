@@ -6,9 +6,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 4 Complete → Ready for **Phase 5: Frontend Development (React + Vite + Tailwind CSS + Axios)**
-- **Current Step:** Entire backend (Phases 1–4) complete — **64/64 tests passing**! Awaiting approval for Phase 5, Task 1 (React/Vite/Tailwind scaffold + Auth & Axios interceptor)
-- **Application Code Written:** Full `ledgerx-backend/` (`common`, `auth`, `user`, `wallet`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `notification`, `admin`, Flyway `V1`–`V5`, Docker Compose PG+Redis+Kafka)
+- **Current Phase:** Phase 5 Complete → Ready for **Phase 6: Testing, Containerization, CI/CD, Observability & Portfolio Polish**
+- **Current Step:** React + Vite + Tailwind CSS + Axios frontend (`ledgerx-frontend/`) built cleanly (`vite build`) and committed; awaiting approval for Phase 6
+- **Application Code Written:** Full `ledgerx-backend/` (`common`, `auth`, `user`, `wallet`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `audit`, `payment`, `notification`, `admin`, Flyway `V1`–`V5`, Docker Compose PG+Redis+Kafka) + full `ledgerx-frontend/` (auth pages, Customer/Merchant/Admin dashboards)
 - **Last Updated:** 2026-12-25
 
 ---
@@ -84,11 +84,12 @@
 
 ---
 
-## Pending Tasks (Phase 5: Frontend Development — React + Vite + Tailwind CSS + Axios)
+## Completed Tasks (Phase 5: Frontend Development — React + Vite + Tailwind CSS + Axios)
 
-- [ ] **Phase 5, Task 1:** Scaffold `ledgerx-frontend/` (Vite + React + Tailwind CSS + Axios) with in-memory JWT + automatic refresh-cookie interceptor, Login/Register pages, and protected routing by role
-- [ ] **Phase 5, Task 2:** Customer Dashboard (wallet card, Deposit, Withdrawal, masked P2P lookup + Transfer, auto-generated `Idempotency-Key` per user action, History + filters + CSV export, Notification inbox)
-- [ ] **Phase 5, Task 3:** Merchant Dashboard (onboarding profile, QR payment request generator, receipts, partial/full refund UI) & Admin Dashboard (summary KPIs, merchant approval, wallet freeze/unfreeze, fraud alert review queue, reconciliation runner, immutable audit logs)
+- [x] **Phase 5, Task 1:** Scaffolded `ledgerx-frontend/` (Vite 6, React 18, Tailwind CSS, Axios, Lucide icons) with `/api` dev proxy (same-origin `SameSite=Strict` refresh cookies), in-memory JWT + single-flight `refreshAccessToken()` queue (guards both concurrent 401s and React `StrictMode` double-mount against refresh-token reuse detection), Login/Register pages, and role-based `ProtectedRoute` shell
+- [x] **Phase 5, Task 2:** Implemented `CustomerDashboard` (available balance & wallet card, Deposit/Withdraw/masked P2P lookup + Transfer/QR Pay tabs with auto-generated `Idempotency-Key`, paginated/filtered History with reference search, CSV statement export, and in-app Notifications inbox with single & bulk mark-read)
+- [x] **Phase 5, Task 3 (Phase 5 Complete!):** Implemented `MerchantDashboard` (settlement wallet, onboarding profile, QR payment request generator/cancel, full/partial refund form, recent transactions) and `AdminDashboard` (KPI summary, reconciliation runner/history, fraud alert review approve/reject queue, merchant approve/suspend, wallet freeze/unfreeze, read-only wallet table, users, and immutable audit logs)
+- [x] Verified production frontend bundle (`npm.cmd --prefix ledgerx-frontend run build` → `vite v6.4.6`, 0 errors) and audited all dashboard routes/DTOs against backend controllers
 
 ## Pending Tasks (Phase 6: Containerization, CI/CD, Observability & Benchmarks)
 
@@ -122,5 +123,5 @@
 
 ## Next Steps
 
-1. Review **Phase 4 (Entire Backend!)** completion (64/64 tests green, 11 clean commits on `main`).
-2. Approve **Phase 5, Task 1:** Scaffold **`ledgerx-frontend/`** (React + Vite + Tailwind CSS + Axios) with auth pages and automatic token-refresh interceptor!
+1. Review **Phase 5 (React Frontend)** completion (`vite build` green, backend remains 64/64 tests green).
+2. Approve **Phase 6:** Containerization (`Dockerfile`s + nginx proxy + full `docker-compose.yml`), GitHub Actions CI, Actuator + Prometheus + Grafana monitoring, k6 load test script, AWS EC2 deployment guide, and final portfolio `README.md` polish.

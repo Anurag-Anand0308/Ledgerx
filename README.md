@@ -2,7 +2,7 @@
 
 > A production-inspired digital wallet and payment platform built with **Java 25**, **Spring Boot 4.2.1**, **PostgreSQL**, and **React** — engineered to demonstrate financial data consistency, double-entry accounting, concurrency control, idempotency, and event-driven reliability.
 
-> **Project Status:** Phase 4 Complete (Full Backend Verified — 64/64 Tests) → Ready for Phase 5 (React Frontend)  
+> **Project Status:** Phase 5 Complete (Backend 64/64 Tests + React Frontend Built) → Ready for Phase 6 (Docker, CI/CD, Monitoring, Load Testing)  
 > **Currency:** INR (`₹`) — Simulated funds only (no real banking integration)  
 > **Architecture:** Modular Monolith (incremental infrastructure adoption)
 
@@ -53,17 +53,21 @@
 
 ---
 
-## Getting Started (Phase 1)
+## Getting Started (Local Development)
 
 ```powershell
-# 1. Start PostgreSQL 16
+# 1. Start PostgreSQL 16 (Kafka & Redis optional via KAFKA_ENABLED / REDIS_ENABLED)
 docker compose up -d --wait
 
-# 2. Build & run tests (uses Testcontainers PostgreSQL 16)
+# 2. Build & run backend tests (uses Testcontainers PostgreSQL 16)
 .\ledgerx-backend\mvnw.cmd -f ledgerx-backend\pom.xml test
 
-# 3. Run the backend (profile: dev)
+# 3. Run the backend (profile: dev, port 8080)
 .\ledgerx-backend\mvnw.cmd -f ledgerx-backend\pom.xml spring-boot:run
+
+# 4. Install & run the React frontend (Vite proxies /api -> localhost:8080, port 5173)
+npm.cmd --prefix ledgerx-frontend install
+npm.cmd --prefix ledgerx-frontend run dev
 ```
 
 *Active endpoints (dev profile):* `/swagger-ui.html`, `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/wallets/*`, `/api/v1/deposits`, `/api/v1/withdrawals`, `/api/v1/transfers`, `/api/v1/transactions/*`, `/api/v1/merchants/*`, `/api/v1/payments/*`, `/api/v1/refunds/*`, `/api/v1/notifications/*`, `/api/v1/admin/*`, `/actuator/health/*`.
