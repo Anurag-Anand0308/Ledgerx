@@ -2,7 +2,7 @@
 
 > A production-inspired digital wallet and payment platform built with **Java 25**, **Spring Boot 4.2.1**, **PostgreSQL**, and **React** — engineered to demonstrate financial data consistency, double-entry accounting, concurrency control, idempotency, and event-driven reliability.
 
-> **Project Status:** Phase 3 — Financial Reliability (Task 3 Complete: Configurable Fraud Limits)  
+> **Project Status:** Phase 3 Complete — Ready for Phase 4 (Advanced Backend: Merchants, Audit, Outbox, Kafka & Redis)  
 > **Currency:** INR (`₹`) — Simulated funds only (no real banking integration)  
 > **Architecture:** Modular Monolith (incremental infrastructure adoption)
 
@@ -66,4 +66,4 @@ docker compose up -d --wait
 .\ledgerx-backend\mvnw.cmd -f ledgerx-backend\pom.xml spring-boot:run
 ```
 
-*Active endpoints (dev profile):* `/swagger-ui.html`, `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/wallets/*`, `/api/v1/deposits`, `/api/v1/withdrawals`, `/api/v1/transfers`, `/api/v1/transactions/*`, `/actuator/health/*`.
+*Active endpoints (dev profile):* `/swagger-ui.html`, `/api/v1/auth/*`, `/api/v1/users/*`, `/api/v1/wallets/*`, `/api/v1/deposits`, `/api/v1/withdrawals`, `/api/v1/transfers`, `/api/v1/transactions/*`, `/api/v1/refunds/*`, `/api/v1/admin/*`, `/actuator/health/*`.

@@ -6,9 +6,9 @@
 
 ## Current Status
 
-- **Current Phase:** Phase 3 — Financial Reliability (PostgreSQL Only)
-- **Current Step:** Task 3 complete (`fraud` Strategy limits verified — 56/56 tests passing) — awaiting approval for Task 4 (Refunds/Reversals, Reconciliation & Admin Freeze/Unfreeze)
-- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction`, `fraud`, Flyway `V1`–`V3`
+- **Current Phase:** Phase 3 Complete → Ready for **Phase 4: Advanced Backend Features**
+- **Current Step:** Phase 3 complete (57/57 tests passing) — awaiting approval for Phase 4, Task 1 (Flyway `V4` + `audit` + Merchant QR Payments)
+- **Application Code Written:** `common`, `user`, `wallet`, `auth`, `ledger`, `transaction`, `fraud`, `refund`, `reconciliation`, `admin`, Flyway `V1`–`V3`
 - **Last Updated:** 2026-12-25
 
 ---
@@ -72,11 +72,16 @@
 
 - [x] **Phase 3, Task 3:** Implemented Strategy-pattern `com.ledgerx.fraud.*` module (`FraudRule`, `FraudRuleEvaluator`, `MinSingleAmountEvaluator`, `MaxSingleAmountEvaluator`, `RollingDailyAmountEvaluator`, `FraudEvaluationService`), added `TransactionRepository.sumOutgoingAmountSince(...)` (including `PROCESSING` & `PENDING_REVIEW`), evaluated rolling 24h caps **inside** the locked wallet transaction to block concurrent cap bypass, added `FraudRulesUnitTest` + `FraudLimitsIntegrationTest`, and verified `.\mvnw.cmd -o test`: **`Tests run: 56, Failures: 0, Errors: 0, Skipped: 0`**
 
+- [x] **Phase 3, Task 4 (Phase 3 Complete!):** Implemented `com.ledgerx.refund.*` (`RefundService` locking parent tx `FOR UPDATE` + canonical wallet locks, partial/full refunds allowing frozen customer wallets per `ADR-008`, admin full `REVERSAL`, idempotent `RefundController`), `com.ledgerx.reconciliation.*` (`ReconciliationService` checking all 4 read-only invariants + immutable discrepancy logging + `ReconciliationScheduler`), `com.ledgerx.admin.*` (`AdminController` façade with zero repositories), `SchedulingConfig`, and `RefundAndReconciliationIntegrationTest` (5-thread concurrent partial refunds -> exact 2/3, discrepancy detection without altering history); verified `.\mvnw.cmd -o test`: **`Tests run: 57, Failures: 0, Errors: 0, Skipped: 0`**
+
 ---
 
-## Pending Tasks (Phase 3: Financial Reliability — PostgreSQL Only)
+## Pending Tasks (Phase 4: Advanced Backend Features — Introduces Redis & Kafka!)
 
-- [ ] **Phase 3, Task 4 (Completes Phase 3!):** Linked `refund` / full `reversal` engine (with parent tx lock + concurrent partial refund test) + `reconciliation` service/job + minimal `admin` freeze/unfreeze/reconcile endpoints
+- [ ] **Phase 4, Task 1:** Flyway `V4__merchants_outbox_notifications_audit.sql` (including `trg_audit_logs_immutable`) + `com.ledgerx.audit.*` + `com.ledgerx.payment.*` (merchant registration profile, admin approval `PENDING_APPROVAL → ACTIVE`, payment requests, opaque QR token resolution, customer-to-merchant checkout)
+- [ ] **Phase 4, Task 2:** Fraud `VelocityCountEvaluator` + `fraud_alerts` review queue (`PENDING_REVIEW` → admin approve/reject) + CSV/PDF transaction statement export (capped window, CSV formula-injection safe)
+- [ ] **Phase 4, Task 3:** Transactional Outbox (`outbox_events` written in financial commit TX + `FOR UPDATE SKIP LOCKED` relay) + **Apache Kafka** (Docker Compose) + idempotent notification consumer (`processed_events`) + in-app `/api/v1/notifications/*` APIs
+- [ ] **Phase 4, Task 4:** **Redis** (non-authoritative caching for merchant/static metadata & rate limiting — never wallet balance SoT!) + full Admin reporting APIs (users, transactions, summary success/failure rates, audit log viewer)
 
 ---
 
@@ -106,5 +111,5 @@
 
 ## Next Steps
 
-1. Review Phase 3, Task 3 (`fraud` Strategy limits).
-2. Approve **Phase 3, Task 4:** Linked **Refunds & Reversals** (+ concurrent partial refund test), **Reconciliation Job**, and **minimal Admin Controls** (`freeze`/`unfreeze`/`reconcile`) to complete **Phase 3: Financial Reliability**!
+1. Review **Phase 3: Financial Reliability** completion (57/57 tests green, zero inconsistencies!).
+2. Approve **Phase 4, Task 1:** Flyway **`V4`** (`merchants`, `payment_requests`, `fraud_alerts`, `outbox_events`, `notifications`, `processed_events`, immutable `audit_logs`) + **`audit`** module + **Merchant Payments & Opaque QR Requests** (`com.ledgerx.payment`).

@@ -2,13 +2,17 @@ package com.ledgerx.wallet.service;
 
 import com.ledgerx.common.exception.ErrorCode;
 import com.ledgerx.common.exception.LedgerXException;
+import com.ledgerx.wallet.dto.WalletDto;
 import com.ledgerx.wallet.entity.Wallet;
+import com.ledgerx.wallet.mapper.WalletMapper;
 import com.ledgerx.wallet.repository.WalletRepository;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,11 +29,44 @@ public class WalletMutationService {
     private static final String LOCK_TIMEOUT_SQL = "SET LOCAL lock_timeout = '3s'";
 
     private final WalletRepository walletRepository;
+    private final WalletMapper walletMapper;
     private final EntityManager entityManager;
+    private final Clock clock;
 
-    public WalletMutationService(WalletRepository walletRepository, EntityManager entityManager) {
+    public WalletMutationService(
+            WalletRepository walletRepository,
+            WalletMapper walletMapper,
+            EntityManager entityManager,
+            Clock clock
+    ) {
         this.walletRepository = walletRepository;
+        this.walletMapper = walletMapper;
         this.entityManager = entityManager;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public WalletDto freezeWallet(String walletCode, String reason) {
+        applyLockTimeout();
+        Wallet preview = getReadOnlyByCode(walletCode);
+        Wallet locked = lockWallet(preview.getId());
+        if (locked.getStatus() == com.ledgerx.wallet.entity.WalletStatus.CLOSED) {
+            throw new LedgerXException(ErrorCode.WALLET_CLOSED, "Closed wallets cannot be frozen.");
+        }
+        locked.freeze(reason.trim(), Instant.now(clock));
+        return walletMapper.toDto(locked);
+    }
+
+    @Transactional
+    public WalletDto unfreezeWallet(String walletCode) {
+        applyLockTimeout();
+        Wallet preview = getReadOnlyByCode(walletCode);
+        Wallet locked = lockWallet(preview.getId());
+        if (locked.getStatus() == com.ledgerx.wallet.entity.WalletStatus.CLOSED) {
+            throw new LedgerXException(ErrorCode.WALLET_CLOSED, "Closed wallets cannot be unfrozen.");
+        }
+        locked.unfreeze(Instant.now(clock));
+        return walletMapper.toDto(locked);
     }
 
     @Transactional(readOnly = true)
