@@ -102,30 +102,30 @@ export function MerchantDashboard() {
   return (
     <div className="space-y-6">
       {banner && (
-        <div className={`rounded-xl border px-4 py-3 text-sm ${banner.kind === 'ok' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/40 bg-rose-500/10 text-rose-200'}`}>
+        <div className={`rounded-xl border px-4 py-3 text-sm ${banner.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
           {banner.text}
         </div>
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="lx-card border-gold-500/30 bg-gradient-to-br from-gold-500/15 via-obsidian-850 to-obsidian-900 p-6">
+        <div className="rounded-2xl border border-blue-700/20 bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900 p-6 text-white shadow-md">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-gold-400">Settlement Wallet</p>
-              <p className="mt-2 text-3xl font-bold text-ivory-50">{formatInr(wallet?.balance)}</p>
-              <p className="mt-1 font-mono text-xs text-ivory-400">{wallet?.walletCode}</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-blue-100">Settlement Wallet</p>
+              <p className="mt-2 text-3xl font-bold text-white">{formatInr(wallet?.balance)}</p>
+              <p className="mt-1 font-mono text-xs text-blue-100/80">{wallet?.walletCode}</p>
             </div>
             <StatusBadge status={wallet?.status} />
           </div>
-          <button onClick={loadAll} className="lx-btn-secondary mt-5 !py-1.5 text-xs">
+          <button onClick={loadAll} className="mt-5 inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </button>
         </div>
 
         <div className="lx-card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ivory-50">
-              <Store className="h-5 w-5 text-gold-500" /> Merchant Profile
+            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Store className="h-5 w-5 text-blue-600" /> Merchant Profile
             </h2>
             {profile && <StatusBadge status={profile.approvalStatus} />}
           </div>
@@ -136,11 +136,11 @@ export function MerchantDashboard() {
               <button className="lx-btn-primary">Submit for Approval</button>
             </form>
           ) : (
-            <div className="mt-4 space-y-1 text-sm text-ivory-200">
-              <p className="text-lg font-semibold text-ivory-50">{profile.businessName}</p>
-              <p className="font-mono text-xs text-ivory-400">{profile.merchantCode} · {profile.businessCategory}</p>
+            <div className="mt-4 space-y-1 text-sm text-slate-600">
+              <p className="text-lg font-semibold text-slate-900">{profile.businessName}</p>
+              <p className="font-mono text-xs text-slate-500">{profile.merchantCode} · {profile.businessCategory}</p>
               {profile.approvalStatus === 'PENDING_APPROVAL' && (
-                <p className="pt-2 text-xs text-amber-300">Pending administrator approval before generating QR payment requests.</p>
+                <p className="pt-2 text-xs text-amber-700">Pending administrator approval before generating QR payment requests.</p>
               )}
             </div>
           )}
@@ -149,8 +149,8 @@ export function MerchantDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="lx-card p-6">
-          <h2 className="mb-4 inline-flex items-center gap-2 text-lg font-semibold text-ivory-50">
-            <QrCode className="h-5 w-5 text-gold-500" /> Create QR Payment Request
+          <h2 className="mb-4 inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
+            <QrCode className="h-5 w-5 text-blue-600" /> Create QR Payment Request
           </h2>
           <form onSubmit={handleCreateQr} className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -179,8 +179,8 @@ export function MerchantDashboard() {
         </div>
 
         <div className="lx-card p-6">
-          <h2 className="mb-4 inline-flex items-center gap-2 text-lg font-semibold text-ivory-50">
-            <RotateCcw className="h-5 w-5 text-gold-500" /> Issue Full / Partial Refund
+          <h2 className="mb-4 inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
+            <RotateCcw className="h-5 w-5 text-blue-600" /> Issue Full / Partial Refund
           </h2>
           <form onSubmit={handleRefund} className="space-y-3">
             <div>
@@ -203,10 +203,10 @@ export function MerchantDashboard() {
       </div>
 
       <div className="lx-card p-6">
-        <h2 className="mb-4 text-lg font-semibold text-ivory-50">QR Payment Requests</h2>
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">QR Payment Requests</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-obsidian-700 text-xs uppercase text-ivory-400">
+            <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
                 <th className="py-2 pr-3">Code</th>
                 <th className="py-2 pr-3">QR Token</th>
@@ -216,20 +216,20 @@ export function MerchantDashboard() {
                 <th className="py-2">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-obsidian-700/70">
+            <tbody className="divide-y divide-slate-100">
               {requests.length === 0 ? (
-                <tr><td colSpan={6} className="py-6 text-center text-ivory-500">No payment requests yet.</td></tr>
+                <tr><td colSpan={6} className="py-6 text-center text-slate-400">No payment requests yet.</td></tr>
               ) : (
                 requests.map((r) => (
-                  <tr key={r.requestCode}>
-                    <td className="py-2.5 pr-3 font-mono text-xs text-ivory-200">{r.requestCode}</td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-gold-300">{r.qrToken}</td>
-                    <td className="py-2.5 pr-3 text-ivory-50">{r.amount ? formatInr(r.amount) : 'Open'}</td>
-                    <td className="py-2.5 pr-3 text-xs text-ivory-400">{r.usageMode}</td>
+                  <tr key={r.requestCode} className="hover:bg-slate-50">
+                    <td className="py-2.5 pr-3 font-mono text-xs text-slate-700">{r.requestCode}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] font-medium text-blue-700">{r.qrToken}</td>
+                    <td className="py-2.5 pr-3 text-slate-900">{r.amount ? formatInr(r.amount) : 'Open'}</td>
+                    <td className="py-2.5 pr-3 text-xs text-slate-600">{r.usageMode}</td>
                     <td className="py-2.5 pr-3"><StatusBadge status={r.status} /></td>
                     <td className="py-2.5">
                       {r.status === 'PENDING' && (
-                        <button onClick={() => handleCancelRequest(r.requestCode)} className="inline-flex items-center gap-1 text-xs text-rose-300 hover:text-rose-200">
+                        <button onClick={() => handleCancelRequest(r.requestCode)} className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700">
                           <XCircle className="h-3.5 w-3.5" /> Cancel
                         </button>
                       )}
@@ -243,10 +243,10 @@ export function MerchantDashboard() {
       </div>
 
       <div className="lx-card p-6">
-        <h2 className="mb-4 text-lg font-semibold text-ivory-50">Recent Merchant Transactions</h2>
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">Recent Merchant Transactions</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-obsidian-700 text-xs uppercase text-ivory-400">
+            <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
               <tr>
                 <th className="py-2 pr-3">Reference</th>
                 <th className="py-2 pr-3">Type</th>
@@ -255,14 +255,14 @@ export function MerchantDashboard() {
                 <th className="py-2">Date (IST)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-obsidian-700/70">
+            <tbody className="divide-y divide-slate-100">
               {transactions.map((tx) => (
-                <tr key={tx.reference}>
-                  <td className="py-2.5 pr-3 font-mono text-xs text-ivory-200">{tx.reference}</td>
-                  <td className="py-2.5 pr-3 text-xs text-ivory-400">{tx.type}</td>
-                  <td className="py-2.5 pr-3 font-semibold text-ivory-50">{formatInr(tx.amount)}</td>
+                <tr key={tx.reference} className="hover:bg-slate-50">
+                  <td className="py-2.5 pr-3 font-mono text-xs text-slate-700">{tx.reference}</td>
+                  <td className="py-2.5 pr-3 text-xs text-slate-600">{tx.type}</td>
+                  <td className="py-2.5 pr-3 font-semibold text-slate-900">{formatInr(tx.amount)}</td>
                   <td className="py-2.5 pr-3"><StatusBadge status={tx.status} /></td>
-                  <td className="py-2.5 text-xs text-ivory-400">{formatIst(tx.createdAt)}</td>
+                  <td className="py-2.5 text-xs text-slate-500">{formatIst(tx.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

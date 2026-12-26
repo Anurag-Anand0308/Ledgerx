@@ -4,24 +4,24 @@
 
 @layer base {
   body {
-    @apply bg-obsidian-950 text-ivory-50 font-sans selection:bg-gold-500/30 selection:text-gold-300;
+    @apply bg-slate-50 text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900;
   }
 }
 
 @layer components {
   .lx-card {
-    @apply rounded-2xl border border-obsidian-700 bg-obsidian-850/95 backdrop-blur-sm shadow-2xl shadow-black/40;
+    @apply rounded-2xl border border-slate-200/90 bg-white shadow-sm;
   }
   .lx-input {
-    @apply w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3.5 py-2.5 text-sm text-ivory-50 placeholder-ivory-600 outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20;
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 read-only:bg-slate-50 read-only:text-slate-600;
   }
   .lx-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gold-500 px-4 py-2.5 text-sm font-semibold text-obsidian-950 transition hover:bg-gold-400 active:bg-gold-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 active:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .lx-btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-obsidian-700 bg-obsidian-800 px-4 py-2.5 text-sm font-medium text-ivory-200 transition hover:border-obsidian-600 hover:bg-obsidian-700/70 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50;
   }
   .lx-label {
-    @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-ivory-400;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500;
   }
 }

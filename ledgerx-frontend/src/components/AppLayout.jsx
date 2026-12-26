@@ -22,21 +22,21 @@ export function AppLayout({ children }) {
   const navItems = [homeItem, { to: '/profile', label: 'Profile', icon: UserCircle2 }];
 
   return (
-    <div className="flex min-h-screen flex-col bg-obsidian-950 text-ivory-50">
-      <header className="sticky top-0 z-30 border-b border-obsidian-700/80 bg-obsidian-950/90 backdrop-blur">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-500/15 ring-1 ring-gold-500/40">
-                <Wallet className="h-5 w-5 text-gold-500" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 shadow-sm">
+                <Wallet className="h-5 w-5 text-white" />
               </div>
               <div>
-                <p className="text-base font-bold tracking-tight text-ivory-50">LedgerX</p>
-                <p className="text-[10px] uppercase tracking-widest text-ivory-400">INR Simulated Wallet</p>
+                <p className="text-base font-bold tracking-tight text-slate-900">LedgerX</p>
+                <p className="text-[10px] font-medium uppercase tracking-widest text-slate-500">INR Simulated Wallet</p>
               </div>
             </div>
 
-            <nav className="hidden items-center gap-2 sm:flex">
+            <nav className="hidden items-center gap-1.5 sm:flex">
               {navItems.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
@@ -44,8 +44,8 @@ export function AppLayout({ children }) {
                   className={({ isActive }) =>
                     `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                       isActive
-                        ? 'bg-gold-500/15 text-gold-400 ring-1 ring-gold-500/35'
-                        : 'text-ivory-400 hover:bg-obsidian-800 hover:text-ivory-50'
+                        ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`
                   }
                 >
@@ -59,14 +59,14 @@ export function AppLayout({ children }) {
           <div className="flex items-center gap-3">
             <Link
               to="/profile"
-              className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-right transition hover:bg-obsidian-800"
+              className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-right transition hover:bg-slate-100"
               title="View and edit profile"
             >
               <div className="hidden sm:block">
-                <p className="text-sm font-medium text-ivory-50">{user?.fullName}</p>
-                <p className="text-xs text-ivory-400">{user?.role}</p>
+                <p className="text-sm font-semibold text-slate-900">{user?.fullName}</p>
+                <p className="text-xs text-slate-500">{user?.role}</p>
               </div>
-              <UserCircle2 className="h-5 w-5 text-gold-500 sm:hidden" />
+              <UserCircle2 className="h-5 w-5 text-blue-600 sm:hidden" />
             </Link>
             <button onClick={handleLogout} className="lx-btn-secondary !px-3 !py-2">
               <LogOut className="h-4 w-4" />

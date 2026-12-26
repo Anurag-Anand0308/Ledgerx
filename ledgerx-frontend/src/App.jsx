@@ -18,7 +18,7 @@ function ProtectedRoute({ allowedRoles, children }) {
   const { user, bootstrapping } = useAuth();
   if (bootstrapping) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-obsidian-950 text-sm text-ivory-400">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
         Restoring secure session...
       </div>
     );

@@ -249,10 +249,10 @@ export function CustomerDashboard() {
         <div
           className={`rounded-xl border px-4 py-3 text-sm ${
             banner.kind === 'ok'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : banner.kind === 'warn'
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                : 'border-rose-200 bg-rose-50 text-rose-700'
           }`}
         >
           {banner.text}
@@ -261,36 +261,36 @@ export function CustomerDashboard() {
 
       {/* Top Row: Wallet Card + Action Panel */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lx-card relative overflow-hidden border-gold-500/30 bg-gradient-to-br from-gold-500/20 via-obsidian-850 to-obsidian-900 p-6">
+        <div className="relative overflow-hidden rounded-2xl border border-blue-700/20 bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900 p-6 text-white shadow-md">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-gold-400">Available Balance</p>
-              <p className="mt-2 text-3xl font-bold tracking-tight text-ivory-50">
+              <p className="text-xs font-semibold uppercase tracking-widest text-blue-100">Available Balance</p>
+              <p className="mt-2 text-3xl font-bold tracking-tight text-white">
                 {formatInr(wallet?.balance)}
               </p>
             </div>
             <StatusBadge status={wallet?.status} />
           </div>
 
-          <div className="mt-6 flex items-center justify-between rounded-xl border border-obsidian-700 bg-obsidian-950/70 px-3.5 py-2.5">
+          <div className="mt-6 flex items-center justify-between rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-ivory-500">Wallet Code</p>
-              <p className="font-mono text-sm text-gold-300">{wallet?.walletCode || '—'}</p>
+              <p className="text-[10px] uppercase tracking-wider text-blue-100/80">Wallet Code</p>
+              <p className="font-mono text-sm font-medium text-white">{wallet?.walletCode || '—'}</p>
             </div>
-            <button onClick={handleCopyWalletCode} className="rounded-lg p-1.5 text-ivory-400 hover:bg-obsidian-800 hover:text-gold-400" title="Copy code">
+            <button onClick={handleCopyWalletCode} className="rounded-lg p-1.5 text-blue-100 hover:bg-white/15 hover:text-white" title="Copy code">
               <Copy className="h-4 w-4" />
             </button>
           </div>
 
           {wallet?.frozenReason && (
-            <p className="mt-3 text-xs text-rose-300">Frozen reason: {wallet.frozenReason}</p>
+            <p className="mt-3 text-xs text-rose-200">Frozen reason: {wallet.frozenReason}</p>
           )}
 
-          <div className="mt-5 flex items-center justify-between text-xs text-ivory-400">
+          <div className="mt-5 flex items-center justify-between text-xs text-blue-100">
             <span className="inline-flex items-center gap-1.5">
-              <Wallet className="h-3.5 w-3.5 text-gold-500" /> INR Double-Entry Ledger
+              <Wallet className="h-3.5 w-3.5 text-blue-200" /> INR Double-Entry Ledger
             </span>
-            <button onClick={refreshAll} className="inline-flex items-center gap-1 hover:text-gold-400">
+            <button onClick={refreshAll} className="inline-flex items-center gap-1 hover:text-white">
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
           </div>
@@ -304,8 +304,8 @@ export function CustomerDashboard() {
                 onClick={() => setActiveTab(id)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
                   activeTab === id
-                    ? 'bg-gold-500 text-obsidian-950'
-                    : 'bg-obsidian-800 text-ivory-200 hover:bg-obsidian-700/80'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                 }`}
               >
                 <Icon className="h-4 w-4" /> {label}
@@ -343,7 +343,7 @@ export function CustomerDashboard() {
                 </button>
               </div>
               {transferForm.maskedName && (
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-sm text-emerald-200">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm text-emerald-800">
                   Verified recipient: <strong>{transferForm.maskedName}</strong> ({transferForm.recipientWalletCode})
                 </div>
               )}
@@ -375,9 +375,9 @@ export function CustomerDashboard() {
                 </button>
               </div>
               {qrForm.resolved && (
-                <div className="rounded-xl border border-obsidian-600 bg-obsidian-900 px-4 py-3 text-sm">
-                  <p className="font-semibold text-ivory-50">{qrForm.resolved.merchantBusinessName}</p>
-                  <p className="text-xs text-ivory-400">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                  <p className="font-semibold text-slate-900">{qrForm.resolved.merchantBusinessName}</p>
+                  <p className="text-xs text-slate-500">
                     {qrForm.resolved.description || 'Payment request'} · {qrForm.resolved.usageMode} · <StatusBadge status={qrForm.resolved.status} />
                   </p>
                 </div>
@@ -427,8 +427,8 @@ export function CustomerDashboard() {
         <div className="lx-card p-6 lg:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-ivory-50">Transaction History</h2>
-              <p className="text-xs text-ivory-400">{txPage.totalElements} total records</p>
+              <h2 className="text-lg font-semibold text-slate-900">Transaction History</h2>
+              <p className="text-xs text-slate-500">{txPage.totalElements} total records</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <input
@@ -461,7 +461,7 @@ export function CustomerDashboard() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-obsidian-700 text-xs uppercase tracking-wider text-ivory-400">
+              <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="py-2.5 pr-3">Reference</th>
                   <th className="py-2.5 pr-3">Type</th>
@@ -470,19 +470,19 @@ export function CustomerDashboard() {
                   <th className="py-2.5">Date (IST)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-obsidian-700/70">
+              <tbody className="divide-y divide-slate-100">
                 {txPage.content.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-ivory-500">No transactions yet.</td>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">No transactions yet.</td>
                   </tr>
                 ) : (
                   txPage.content.map((tx) => (
-                    <tr key={tx.reference} className="hover:bg-obsidian-800/60">
-                      <td className="py-3 pr-3 font-mono text-xs text-ivory-200">{tx.reference}</td>
-                      <td className="py-3 pr-3 text-xs text-ivory-400">{tx.type.replaceAll('_', ' ')}</td>
-                      <td className="py-3 pr-3 font-semibold text-ivory-50">{formatInr(tx.amount)}</td>
+                    <tr key={tx.reference} className="hover:bg-slate-50">
+                      <td className="py-3 pr-3 font-mono text-xs text-slate-700">{tx.reference}</td>
+                      <td className="py-3 pr-3 text-xs text-slate-600">{tx.type.replaceAll('_', ' ')}</td>
+                      <td className="py-3 pr-3 font-semibold text-slate-900">{formatInr(tx.amount)}</td>
                       <td className="py-3 pr-3"><StatusBadge status={tx.status} /></td>
-                      <td className="py-3 text-xs text-ivory-400">{formatIst(tx.createdAt)}</td>
+                      <td className="py-3 text-xs text-slate-500">{formatIst(tx.createdAt)}</td>
                     </tr>
                   ))
                 )}
@@ -490,7 +490,7 @@ export function CustomerDashboard() {
             </table>
           </div>
 
-          <div className="mt-4 flex items-center justify-between text-xs text-ivory-400">
+          <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
             <span>Page {txPage.page + 1} of {Math.max(1, txPage.totalPages)}</span>
             <div className="flex gap-2">
               <button disabled={page <= 0} onClick={() => setPage((p) => p - 1)} className="lx-btn-secondary !px-3 !py-1.5 text-xs">Prev</button>
@@ -501,20 +501,20 @@ export function CustomerDashboard() {
 
         <div className="lx-card p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ivory-50">
-              <Bell className="h-4 w-4 text-gold-500" />
+            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Bell className="h-4 w-4 text-blue-600" />
               Notifications
               {unreadCount > 0 && (
-                <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[11px] font-bold text-obsidian-950">{unreadCount}</span>
+                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-bold text-white">{unreadCount}</span>
               )}
             </h2>
-            <button onClick={handleMarkAllRead} className="inline-flex items-center gap-1 text-xs text-ivory-400 hover:text-gold-400">
+            <button onClick={handleMarkAllRead} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600">
               <CheckCheck className="h-3.5 w-3.5" /> Read all
             </button>
           </div>
           <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
             {notifications.length === 0 ? (
-              <p className="py-6 text-center text-xs text-ivory-500">No notifications yet (async via Kafka Outbox).</p>
+              <p className="py-6 text-center text-xs text-slate-400">No notifications yet (async via Kafka Outbox).</p>
             ) : (
               notifications.map((n) => (
                 <button
@@ -522,11 +522,11 @@ export function CustomerDashboard() {
                   type="button"
                   disabled={n.read}
                   onClick={() => !n.read && handleMarkOneRead(n.id)}
-                  className={`w-full rounded-xl border p-3 text-left transition ${n.read ? 'border-obsidian-700 bg-obsidian-900/70' : 'cursor-pointer border-gold-500/35 bg-gold-500/10 hover:bg-gold-500/15'}`}
+                  className={`w-full rounded-xl border p-3 text-left transition ${n.read ? 'border-slate-200 bg-slate-50' : 'cursor-pointer border-blue-200 bg-blue-50 hover:bg-blue-100/70'}`}
                 >
-                  <p className="text-xs font-semibold text-ivory-50">{n.title}</p>
-                  <p className="mt-1 text-xs text-ivory-200">{n.message}</p>
-                  <p className="mt-1.5 text-[10px] text-ivory-500">{formatIst(n.createdAt)}{!n.read ? ' · Click to mark read' : ''}</p>
+                  <p className="text-xs font-semibold text-slate-900">{n.title}</p>
+                  <p className="mt-1 text-xs text-slate-600">{n.message}</p>
+                  <p className="mt-1.5 text-[10px] text-slate-400">{formatIst(n.createdAt)}{!n.read ? ' · Click to mark read' : ''}</p>
                 </button>
               ))
             )}
