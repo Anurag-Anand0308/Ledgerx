@@ -1,5 +1,5 @@
 import { LogOut, ShieldCheck, Store, UserCircle2, Wallet } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Footer } from './Footer';
 
@@ -12,14 +12,12 @@ export function AppLayout({ children }) {
     navigate('/login');
   };
 
-  const homeItem =
+  const navItems =
     user?.role === 'CUSTOMER'
-      ? { to: '/dashboard', label: 'Wallet Dashboard', icon: Wallet }
+      ? [{ to: '/dashboard', label: 'Wallet Dashboard', icon: Wallet }]
       : user?.role === 'MERCHANT'
-        ? { to: '/merchant', label: 'Merchant Console', icon: Store }
-        : { to: '/admin', label: 'Admin Console', icon: ShieldCheck };
-
-  const navItems = [homeItem, { to: '/profile', label: 'Profile', icon: UserCircle2 }];
+        ? [{ to: '/merchant', label: 'Merchant Console', icon: Store }]
+        : [{ to: '/admin', label: 'Admin Console', icon: ShieldCheck }];
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
@@ -57,17 +55,21 @@ export function AppLayout({ children }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
+            <NavLink
               to="/profile"
-              className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-right transition hover:bg-slate-100"
+              className={({ isActive }) =>
+                `flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-right transition ${
+                  isActive ? 'bg-blue-50 ring-1 ring-blue-200' : 'hover:bg-slate-100'
+                }`
+              }
               title="View and edit profile"
             >
               <div className="hidden sm:block">
                 <p className="text-sm font-semibold text-slate-900">{user?.fullName}</p>
                 <p className="text-xs text-slate-500">{user?.role}</p>
               </div>
-              <UserCircle2 className="h-5 w-5 text-blue-600 sm:hidden" />
-            </Link>
+              <UserCircle2 className="h-6 w-6 text-blue-600" />
+            </NavLink>
             <button onClick={handleLogout} className="lx-btn-secondary !px-3 !py-2">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sign Out</span>
