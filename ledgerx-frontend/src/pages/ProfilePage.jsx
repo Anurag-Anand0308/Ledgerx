@@ -104,7 +104,7 @@ export function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="lx-card p-8 text-center text-sm text-slate-400">
+      <div className="lx-card p-8 text-center text-sm text-ivory-400">
         Loading your profile...
       </div>
     );
@@ -113,8 +113,8 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white">Profile & Account Details</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-bold tracking-tight text-ivory-50">Profile & Account Details</h1>
+        <p className="mt-1 text-sm text-ivory-400">
           View your account information and update your display name. Private security credentials and internal identifiers are never shown here.
         </p>
       </div>
@@ -134,14 +134,14 @@ export function ProfilePage() {
 
       {/* Personal Information + Editable Display Name */}
       <div className="lx-card p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-obsidian-700 pb-5">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/30">
-              <UserCircle2 className="h-7 w-7 text-emerald-400" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-500/15 ring-1 ring-gold-500/35">
+              <UserCircle2 className="h-7 w-7 text-gold-500" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">{profile?.fullName || user?.fullName}</h2>
-              <p className="text-xs text-slate-400">{profile?.email}</p>
+              <h2 className="text-lg font-semibold text-ivory-50">{profile?.fullName || user?.fullName}</h2>
+              <p className="text-xs text-ivory-400">{profile?.email}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -181,37 +181,37 @@ export function ProfilePage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Email Address</p>
-            <p className="mt-1 text-sm font-medium text-slate-200">{profile?.email || '—'}</p>
-            <p className="mt-1 text-[11px] text-slate-500">Read-only login identifier</p>
+          <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Email Address</p>
+            <p className="mt-1 text-sm font-medium text-ivory-50">{profile?.email || '—'}</p>
+            <p className="mt-1 text-[11px] text-ivory-600">Read-only login identifier</p>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Mobile Number</p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Mobile Number</p>
               <button
                 type="button"
                 onClick={() => setShowMobile((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300"
+                className="inline-flex items-center gap-1 text-[11px] text-gold-500 hover:text-gold-400"
               >
                 {showMobile ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 {showMobile ? 'Hide' : 'Reveal'}
               </button>
             </div>
-            <p className="mt-1 font-mono text-sm font-medium text-slate-200">
+            <p className="mt-1 font-mono text-sm font-medium text-ivory-50">
               {showMobile ? profile?.mobileNumber || '—' : maskMobile(profile?.mobileNumber)}
             </p>
-            <p className="mt-1 text-[11px] text-slate-500">Masked by default for privacy</p>
+            <p className="mt-1 text-[11px] text-ivory-600">Masked by default for privacy</p>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Member Since</p>
-            <p className="mt-1 text-sm font-medium text-slate-200">{formatIst(profile?.createdAt)}</p>
+          <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Member Since</p>
+            <p className="mt-1 text-sm font-medium text-ivory-50">{formatIst(profile?.createdAt)}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Account Role & Status</p>
+          <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Account Role & Status</p>
             <div className="mt-1.5 flex items-center gap-2">
               <StatusBadge status={profile?.role} />
               <StatusBadge status={profile?.status} />
@@ -224,37 +224,37 @@ export function ProfilePage() {
       {wallet && (
         <div className="lx-card p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-white">
-              <Wallet className="h-5 w-5 text-emerald-400" /> Linked Wallet
+            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ivory-50">
+              <Wallet className="h-5 w-5 text-gold-500" /> Linked Wallet
             </h2>
             <StatusBadge status={wallet.status} />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Public Wallet Code</p>
+            <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4 sm:col-span-2">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Public Wallet Code</p>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <p className="font-mono text-sm font-medium text-slate-200">{wallet.walletCode}</p>
+                <p className="font-mono text-sm font-medium text-gold-300">{wallet.walletCode}</p>
                 <button
                   type="button"
                   onClick={() => handleCopy(wallet.walletCode, 'wallet code')}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  className="rounded-lg p-1.5 text-ivory-400 hover:bg-obsidian-800 hover:text-gold-400"
                   title="Copy wallet code"
                 >
                   <Copy className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Currency</p>
-              <p className="mt-1 text-sm font-medium text-slate-200">{wallet.currency}</p>
+            <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Currency</p>
+              <p className="mt-1 text-sm font-medium text-ivory-50">{wallet.currency}</p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Wallet Created</p>
-              <p className="mt-1 text-sm text-slate-300">{formatIst(wallet.createdAt)}</p>
+            <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Wallet Created</p>
+              <p className="mt-1 text-sm text-ivory-200">{formatIst(wallet.createdAt)}</p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Last Updated</p>
-              <p className="mt-1 text-sm text-slate-300">{formatIst(wallet.updatedAt)}</p>
+            <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4 sm:col-span-2">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Last Updated</p>
+              <p className="mt-1 text-sm text-ivory-200">{formatIst(wallet.updatedAt)}</p>
             </div>
             {wallet.frozenReason && (
               <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200 sm:col-span-3">
@@ -269,42 +269,42 @@ export function ProfilePage() {
       {profile?.role === 'MERCHANT' && (
         <div className="lx-card p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-white">
-              <Store className="h-5 w-5 text-emerald-400" /> Merchant Profile
+            <h2 className="inline-flex items-center gap-2 text-lg font-semibold text-ivory-50">
+              <Store className="h-5 w-5 text-gold-500" /> Merchant Profile
             </h2>
             {merchant && <StatusBadge status={merchant.approvalStatus} />}
           </div>
           {!merchant ? (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-ivory-400">
               Merchant onboarding has not been submitted yet. Complete it from the Merchant Console.
             </p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Business Name</p>
-                <p className="mt-1 text-sm font-medium text-slate-200">{merchant.businessName}</p>
+              <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Business Name</p>
+                <p className="mt-1 text-sm font-medium text-ivory-50">{merchant.businessName}</p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Category</p>
-                <p className="mt-1 text-sm font-medium text-slate-200">{merchant.businessCategory}</p>
+              <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Category</p>
+                <p className="mt-1 text-sm font-medium text-ivory-50">{merchant.businessCategory}</p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Merchant Code</p>
+              <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Merchant Code</p>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="font-mono text-sm font-medium text-slate-200">{merchant.merchantCode}</p>
+                  <p className="font-mono text-sm font-medium text-gold-300">{merchant.merchantCode}</p>
                   <button
                     type="button"
                     onClick={() => handleCopy(merchant.merchantCode, 'merchant code')}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                    className="rounded-lg p-1.5 text-ivory-400 hover:bg-obsidian-800 hover:text-gold-400"
                     title="Copy merchant code"
                   >
                     <Copy className="h-4 w-4" />
                   </button>
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Approved At</p>
-                <p className="mt-1 text-sm text-slate-300">
+              <div className="rounded-xl border border-obsidian-700 bg-obsidian-900 p-4">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-ivory-500">Approved At</p>
+                <p className="mt-1 text-sm text-ivory-200">
                   {merchant.approvedAt ? formatIst(merchant.approvedAt) : 'Pending admin approval'}
                 </p>
               </div>
@@ -314,8 +314,8 @@ export function ProfilePage() {
       )}
 
       {/* Privacy Notice */}
-      <div className="flex items-start gap-3 rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-xs text-slate-400">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+      <div className="flex items-start gap-3 rounded-xl border border-obsidian-700 bg-obsidian-850/70 px-4 py-3 text-xs text-ivory-400">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" />
         <p>
           For your security, sensitive fields such as password hashes, active refresh tokens, login lockout counters, and internal database UUIDs are intentionally excluded from this page.
         </p>

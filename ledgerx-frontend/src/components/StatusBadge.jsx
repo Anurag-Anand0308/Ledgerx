@@ -12,12 +12,12 @@ const STYLES = {
   FAILED: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
   DISCREPANCY_FOUND: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
   SUSPENDED: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-  CANCELLED: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
-  CLOSED: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+  CANCELLED: 'bg-obsidian-800 text-ivory-400 border-obsidian-600',
+  CLOSED: 'bg-obsidian-800 text-ivory-400 border-obsidian-600',
 };
 
 export function StatusBadge({ status }) {
-  const cls = STYLES[status] || 'bg-slate-700/40 text-slate-300 border-slate-600/40';
+  const cls = STYLES[status] || 'bg-obsidian-800 text-ivory-200 border-obsidian-600';
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${cls}`}>
       {String(status || 'UNKNOWN').replaceAll('_', ' ')}

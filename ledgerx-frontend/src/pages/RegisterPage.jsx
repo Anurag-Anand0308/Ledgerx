@@ -35,15 +35,15 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950">
+    <div className="flex min-h-screen flex-col bg-obsidian-950">
       <div className="flex flex-1 items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/40">
-            <Wallet className="h-6 w-6 text-emerald-400" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-500/15 ring-1 ring-gold-500/40">
+            <Wallet className="h-6 w-6 text-gold-500" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Create your LedgerX account</h1>
-          <p className="mt-1 text-sm text-slate-400">Your INR wallet is provisioned automatically.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-ivory-50">Create your LedgerX account</h1>
+          <p className="mt-1 text-sm text-ivory-400">Your INR wallet is provisioned automatically.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="lx-card space-y-4 p-6">
@@ -63,8 +63,8 @@ export function RegisterPage() {
                   onClick={() => setForm((p) => ({ ...p, accountType: type }))}
                   className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
                     form.accountType === type
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300'
-                      : 'border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-600'
+                      ? 'border-gold-500 bg-gold-500/15 text-gold-400'
+                      : 'border-obsidian-700 bg-obsidian-900 text-ivory-400 hover:border-obsidian-600'
                   }`}
                 >
                   {type === 'CUSTOMER' ? 'Customer' : 'Merchant'}
@@ -131,9 +131,9 @@ export function RegisterPage() {
             {submitting ? 'Creating account...' : 'Create Account'}
           </button>
 
-          <p className="text-center text-sm text-slate-400">
+          <p className="text-center text-sm text-ivory-400">
             Already registered?{' '}
-            <Link to="/login" className="font-medium text-emerald-400 hover:text-emerald-300">
+            <Link to="/login" className="font-medium text-gold-500 hover:text-gold-400">
               Sign in
             </Link>
           </p>

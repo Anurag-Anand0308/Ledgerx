@@ -34,15 +34,15 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950">
+    <div className="flex min-h-screen flex-col bg-obsidian-950">
       <div className="flex flex-1 items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/40">
-            <Wallet className="h-6 w-6 text-emerald-400" />
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-500/15 ring-1 ring-gold-500/40">
+            <Wallet className="h-6 w-6 text-gold-500" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Welcome to LedgerX</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-bold tracking-tight text-ivory-50">Welcome to LedgerX</h1>
+          <p className="mt-1 text-sm text-ivory-400">
             Double-entry digital wallet & payment platform (INR, simulated funds)
           </p>
         </div>
@@ -57,7 +57,7 @@ export function LoginPage() {
           <div>
             <label className="lx-label" htmlFor="email">Email Address</label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
+              <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ivory-600" />
               <input
                 id="email"
                 type="email"
@@ -73,7 +73,7 @@ export function LoginPage() {
           <div>
             <label className="lx-label" htmlFor="password">Password</label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-500" />
+              <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ivory-600" />
               <input
                 id="password"
                 type="password"
@@ -90,9 +90,9 @@ export function LoginPage() {
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
 
-          <p className="text-center text-sm text-slate-400">
+          <p className="text-center text-sm text-ivory-400">
             New to LedgerX?{' '}
-            <Link to="/register" className="font-medium text-emerald-400 hover:text-emerald-300">
+            <Link to="/register" className="font-medium text-gold-500 hover:text-gold-400">
               Create an account
             </Link>
           </p>
