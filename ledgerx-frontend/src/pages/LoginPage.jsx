@@ -71,7 +71,12 @@ export function LoginPage() {
           </div>
 
           <div>
-            <label className="lx-label" htmlFor="password">Password</label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="lx-label !mb-0" htmlFor="password">Password</label>
+              <Link to="/forgot-password" className="text-xs font-medium text-blue-600 hover:text-blue-700">
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <input

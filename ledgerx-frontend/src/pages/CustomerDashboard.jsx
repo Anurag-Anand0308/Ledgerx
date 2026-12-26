@@ -15,17 +15,27 @@ import {
 import { api, extractApiError, newIdempotencyKey } from '../lib/api';
 import { formatInr, formatIst } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
+import { TransactionDetailModal } from '../components/TransactionDetailModal';
 
 export function CustomerDashboard() {
   const [wallet, setWallet] = useState(null);
   const [txPage, setTxPage] = useState({ content: [], page: 0, totalPages: 1, totalElements: 0 });
-  const [filters, setFilters] = useState({ type: '', status: '', reference: '' });
+  const [filters, setFilters] = useState({
+    type: '',
+    status: '',
+    reference: '',
+    fromDate: '',
+    toDate: '',
+    minAmount: '',
+    maxAmount: '',
+  });
   const [page, setPage] = useState(0);
 
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const [activeTab, setActiveTab] = useState('deposit');
+  const [selectedRef, setSelectedRef] = useState(null);
   const [banner, setBanner] = useState(null); // { kind: 'ok' | 'err' | 'warn', text }
   const [busy, setBusy] = useState(false);
 
@@ -46,14 +56,23 @@ export function CustomerDashboard() {
     setUnreadCount(cRes.data?.unreadCount || 0);
   }, []);
 
-  const loadTransactions = useCallback(async () => {
-    const params = { page, size: 10 };
+  const buildTxParams = useCallback(() => {
+    const params = {};
     if (filters.type) params.type = filters.type;
     if (filters.status) params.status = filters.status;
     if (filters.reference.trim()) params.reference = filters.reference.trim();
+    if (filters.fromDate) params.fromDate = new Date(`${filters.fromDate}T00:00:00+05:30`).toISOString();
+    if (filters.toDate) params.toDate = new Date(`${filters.toDate}T23:59:59.999+05:30`).toISOString();
+    if (filters.minAmount !== '') params.minAmount = filters.minAmount;
+    if (filters.maxAmount !== '') params.maxAmount = filters.maxAmount;
+    return params;
+  }, [filters]);
+
+  const loadTransactions = useCallback(async () => {
+    const params = { page, size: 10, ...buildTxParams() };
     const res = await api.get('/transactions', { params });
     setTxPage(res.data);
-  }, [page, filters]);
+  }, [page, buildTxParams]);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -206,7 +225,9 @@ export function CustomerDashboard() {
 
   const handleExportCsv = async () => {
     try {
-      const res = await api.get('/transactions/export', { params: { format: 'csv' }, responseType: 'blob' });
+      const exportParams = { format: 'csv', ...buildTxParams() };
+      delete exportParams.reference;
+      const res = await api.get('/transactions/export', { params: exportParams, responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
       const a = document.createElement('a');
       a.href = url;
@@ -459,6 +480,51 @@ export function CustomerDashboard() {
             </div>
           </div>
 
+          <div className="mb-3 grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-4">
+            <div>
+              <label className="lx-label !mb-1 !text-[10px]">From Date</label>
+              <input
+                type="date"
+                value={filters.fromDate}
+                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, fromDate: e.target.value })); }}
+                className="lx-input !py-1.5 text-xs"
+              />
+            </div>
+            <div>
+              <label className="lx-label !mb-1 !text-[10px]">To Date</label>
+              <input
+                type="date"
+                value={filters.toDate}
+                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, toDate: e.target.value })); }}
+                className="lx-input !py-1.5 text-xs"
+              />
+            </div>
+            <div>
+              <label className="lx-label !mb-1 !text-[10px]">Min INR</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                value={filters.minAmount}
+                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, minAmount: e.target.value })); }}
+                className="lx-input !py-1.5 text-xs"
+              />
+            </div>
+            <div>
+              <label className="lx-label !mb-1 !text-[10px]">Max INR</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="50000.00"
+                value={filters.maxAmount}
+                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, maxAmount: e.target.value })); }}
+                className="lx-input !py-1.5 text-xs"
+              />
+            </div>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
@@ -477,8 +543,13 @@ export function CustomerDashboard() {
                   </tr>
                 ) : (
                   txPage.content.map((tx) => (
-                    <tr key={tx.reference} className="hover:bg-slate-50">
-                      <td className="py-3 pr-3 font-mono text-xs text-slate-700">{tx.reference}</td>
+                    <tr
+                      key={tx.reference}
+                      onClick={() => setSelectedRef(tx.reference)}
+                      className="cursor-pointer hover:bg-blue-50/50"
+                      title="Click to view receipt"
+                    >
+                      <td className="py-3 pr-3 font-mono text-xs font-medium text-blue-700">{tx.reference}</td>
                       <td className="py-3 pr-3 text-xs text-slate-600">{tx.type.replaceAll('_', ' ')}</td>
                       <td className="py-3 pr-3 font-semibold text-slate-900">{formatInr(tx.amount)}</td>
                       <td className="py-3 pr-3"><StatusBadge status={tx.status} /></td>
@@ -533,6 +604,7 @@ export function CustomerDashboard() {
           </div>
         </div>
       </div>
+      <TransactionDetailModal reference={selectedRef} onClose={() => setSelectedRef(null)} />
     </div>
   );
 }

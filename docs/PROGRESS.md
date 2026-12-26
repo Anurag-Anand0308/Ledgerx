@@ -105,6 +105,7 @@
 - [x] Created [DEPLOYMENT.md](DEPLOYMENT.md) (AWS EC2 sizing, Security Group rules, TLS, secrets, smoke tests, PostgreSQL backup/restore)
 - [x] Polished root [README.md](../README.md) with Mermaid architecture diagram, verified benchmark table, and quick-start options
 - [x] Added cross-role **Profile page** (`/profile`, `ledgerx-frontend/src/pages/ProfilePage.jsx`) wired to existing `GET`/`PATCH /api/v1/users/me`, `GET /api/v1/wallets/me`, and `GET /api/v1/merchants/me` — editable display name with live `AuthContext` header sync, masked mobile reveal toggle, and private/internal fields intentionally omitted (`vite build` green)
+- [x] Wired remaining backend endpoints in frontend: **Transaction/Refund Receipt Modal + Admin Double-Entry Ledger Viewer** (`TransactionDetailModal.jsx`), **Admin Platform Transactions Monitor + Full Reversal + Configurable Fraud Rules Editor**, **Merchant Withdrawals + Notifications + CSV Export + QR Token Copy**, **Forgot/Reset Password Flow** (`/forgot-password`), and **Date/Amount History Filters** (`IST`-aware)
 
 ---
 

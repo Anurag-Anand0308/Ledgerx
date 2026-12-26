@@ -7,6 +7,7 @@ import { CustomerDashboard } from './pages/CustomerDashboard';
 import { MerchantDashboard } from './pages/MerchantDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ProfilePage } from './pages/ProfilePage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 
 function defaultHome(role) {
   if (role === 'MERCHANT') return '/merchant';
@@ -45,6 +46,7 @@ export default function App() {
         path="/register"
         element={!bootstrapping && user ? <Navigate to={defaultHome(user.role)} replace /> : <RegisterPage />}
       />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route
         path="/dashboard"
         element={
