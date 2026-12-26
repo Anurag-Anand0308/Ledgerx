@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { extractApiError } from '../lib/api';
+import { Footer } from '../components/Footer';
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -34,7 +35,8 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
+    <div className="flex min-h-screen flex-col bg-slate-950">
+      <div className="flex flex-1 items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 ring-1 ring-emerald-500/40">
@@ -137,6 +139,8 @@ export function RegisterPage() {
           </p>
         </form>
       </div>
+      </div>
+      <Footer />
     </div>
   );
 }

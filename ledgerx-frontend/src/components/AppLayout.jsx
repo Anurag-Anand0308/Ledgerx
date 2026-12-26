@@ -1,6 +1,7 @@
 import { LogOut, ShieldCheck, Store, UserCircle2, Wallet } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Footer } from './Footer';
 
 export function AppLayout({ children }) {
   const { user, logout } = useAuth();
@@ -21,7 +22,7 @@ export function AppLayout({ children }) {
   const navItems = [homeItem, { to: '/profile', label: 'Profile', icon: UserCircle2 }];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-6">
@@ -75,7 +76,8 @@ export function AppLayout({ children }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+      <Footer />
     </div>
   );
 }
