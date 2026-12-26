@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, Copy, Receipt, RotateCcw, X } from 'lucide-react';
 import { api, extractApiError } from '../lib/api';
-import { formatInr, formatIst } from '../lib/format';
+import { formatInr, formatIst, getSignedAmountDisplay } from '../lib/format';
 import { StatusBadge } from './StatusBadge';
 
-export function TransactionDetailModal({ reference, isAdmin = false, onClose, onReversed }) {
+export function TransactionDetailModal({ reference, viewerWalletCode = null, isAdmin = false, onClose, onReversed }) {
   const [tx, setTx] = useState(null);
   const [refund, setRefund] = useState(null);
   const [ledger, setLedger] = useState([]);
@@ -157,7 +157,16 @@ export function TransactionDetailModal({ reference, isAdmin = false, onClose, on
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                     {tx.type.replaceAll('_', ' ')}
                   </p>
-                  <p className="mt-1 text-2xl font-bold text-slate-900">{formatInr(tx.amount)}</p>
+                  {(() => {
+                    const amt = isAdmin
+                      ? { text: formatInr(tx.amount), className: 'text-slate-900' }
+                      : getSignedAmountDisplay(tx, viewerWalletCode);
+                    return (
+                      <p className={`mt-1 text-2xl font-bold tabular-nums ${amt.className}`}>
+                        {amt.text}
+                      </p>
+                    );
+                  })()}
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge status={tx.status} />

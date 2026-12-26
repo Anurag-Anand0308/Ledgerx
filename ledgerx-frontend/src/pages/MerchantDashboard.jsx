@@ -12,7 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api, extractApiError, newIdempotencyKey } from '../lib/api';
-import { formatInr, formatIst } from '../lib/format';
+import { formatInr, formatIst, getSignedAmountDisplay } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { TransactionDetailModal } from '../components/TransactionDetailModal';
 
@@ -536,28 +536,31 @@ export function MerchantDashboard() {
                     </td>
                   </tr>
                 ) : (
-                  transactions.map((tx) => (
-                    <tr
-                      key={tx.reference}
-                      onClick={() => setSelectedRef(tx.reference)}
-                      className="cursor-pointer hover:bg-blue-50/50"
-                      title="Click to view receipt"
-                    >
-                      <td className="py-2.5 pr-3 font-mono text-xs font-medium text-blue-700">
-                        {tx.reference}
-                      </td>
-                      <td className="py-2.5 pr-3 text-xs text-slate-600">
-                        {tx.type.replaceAll('_', ' ')}
-                      </td>
-                      <td className="py-2.5 pr-3 font-semibold text-slate-900">
-                        {formatInr(tx.amount)}
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <StatusBadge status={tx.status} />
-                      </td>
-                      <td className="py-2.5 text-xs text-slate-500">{formatIst(tx.createdAt)}</td>
-                    </tr>
-                  ))
+                  transactions.map((tx) => {
+                    const amt = getSignedAmountDisplay(tx, wallet?.walletCode);
+                    return (
+                      <tr
+                        key={tx.reference}
+                        onClick={() => setSelectedRef(tx.reference)}
+                        className="cursor-pointer hover:bg-blue-50/50"
+                        title="Click to view receipt"
+                      >
+                        <td className="py-2.5 pr-3 font-mono text-xs font-medium text-blue-700">
+                          {tx.reference}
+                        </td>
+                        <td className="py-2.5 pr-3 text-xs text-slate-600">
+                          {tx.type.replaceAll('_', ' ')}
+                        </td>
+                        <td className={`py-2.5 pr-3 font-semibold tabular-nums whitespace-nowrap ${amt.className}`}>
+                          {amt.text}
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusBadge status={tx.status} />
+                        </td>
+                        <td className="py-2.5 text-xs text-slate-500">{formatIst(tx.createdAt)}</td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -613,7 +616,11 @@ export function MerchantDashboard() {
         </div>
       </div>
 
-      <TransactionDetailModal reference={selectedRef} onClose={() => setSelectedRef(null)} />
+      <TransactionDetailModal
+        reference={selectedRef}
+        viewerWalletCode={wallet?.walletCode}
+        onClose={() => setSelectedRef(null)}
+      />
     </div>
   );
 }
