@@ -55,9 +55,9 @@ const FEATURES = [
   },
   {
     icon: Bell,
-    title: 'Async Event Notifications',
+    title: 'Instant Notifications',
     description:
-      'Transactional Outbox pattern backed by Apache Kafka delivers idempotent in-app alerts without blocking payments.',
+      'Receive real-time in-app alerts for every deposit, transfer, payment, and refund automatically.',
   },
 ];
 
@@ -86,20 +86,9 @@ const ROLES = [
     points: [
       'Monitor platform transactions & inspect ledger lines',
       'Approve merchants, freeze wallets & review fraud alerts',
-      'Run reconciliation & audit immutable JSONB logs',
+      'Run reconciliation & review tamper-proof audit logs',
     ],
   },
-];
-
-const STACK = [
-  'Java 25',
-  'Spring Boot 4.2',
-  'PostgreSQL 16',
-  'React + Vite',
-  'Tailwind CSS',
-  'Apache Kafka',
-  'Redis 7',
-  'Docker',
 ];
 
 export function LandingPage() {
@@ -149,7 +138,7 @@ export function LandingPage() {
             <div className="lg:col-span-7">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
                 <Lock className="h-3.5 w-3.5" />
-                Double-entry accounting · Idempotent APIs · INR (Simulated)
+                Double-entry accounting · Secure & reliable · INR (Simulated)
               </div>
               <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
                 A digital wallet engineered for{' '}
@@ -188,7 +177,7 @@ export function LandingPage() {
                     <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-medium">ACTIVE</span>
                   </div>
                   <p className="mt-4 text-3xl font-bold tabular-nums">₹10,000.00</p>
-                  <p className="mt-1 font-mono text-xs text-blue-100/80">INR · Protected by DB CHECK ≥ 0</p>
+                  <p className="mt-1 font-mono text-xs text-blue-100/80">INR · Protected balance</p>
                 </div>
 
                 <div className="mt-4 space-y-2.5">
@@ -275,20 +264,9 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Tech Stack + CTA */}
+        {/* CTA */}
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            {STACK.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-12 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900 px-6 py-12 text-center text-white shadow-md sm:px-12">
+          <div className="rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-slate-900 px-6 py-12 text-center text-white shadow-md sm:px-12">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Ready to explore LedgerX?
             </h2>
