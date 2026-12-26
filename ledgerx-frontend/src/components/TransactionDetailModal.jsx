@@ -184,15 +184,19 @@ export function TransactionDetailModal({ reference, viewerWalletCode = null, isA
               <div className="grid gap-3 text-sm sm:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 p-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">From</p>
-                  <p className="mt-1 text-xs font-medium text-slate-900">{tx.sourceDisplayName || 'System Clearing'}</p>
-                  {tx.sourceWalletCode && (
+                  <p className="mt-1 text-xs font-medium text-slate-900">
+                    {tx.sourceDisplayName || (tx.sourceWalletCode ? 'Wallet User' : 'System Clearing')}
+                  </p>
+                  {isAdmin && tx.sourceWalletCode && (
                     <p className="font-mono text-[11px] text-slate-500">{tx.sourceWalletCode}</p>
                   )}
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">To</p>
-                  <p className="mt-1 text-xs font-medium text-slate-900">{tx.targetDisplayName || 'System Clearing'}</p>
-                  {tx.targetWalletCode && (
+                  <p className="mt-1 text-xs font-medium text-slate-900">
+                    {tx.targetDisplayName || (tx.targetWalletCode ? 'Wallet User' : 'System Clearing')}
+                  </p>
+                  {isAdmin && tx.targetWalletCode && (
                     <p className="font-mono text-[11px] text-slate-500">{tx.targetWalletCode}</p>
                   )}
                 </div>

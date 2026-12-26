@@ -93,6 +93,30 @@ public class WalletMutationService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    @SuppressWarnings("unchecked")
+    public Map<UUID, String> getWalletDisplayNamesByIds(java.util.Collection<UUID> walletIds) {
+        if (walletIds == null || walletIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Object[]> rows = entityManager.createNativeQuery(
+                        """
+                        SELECT w.id, COALESCE(m.business_name, u.full_name)
+                        FROM wallets w
+                        JOIN users u ON u.id = w.user_id
+                        LEFT JOIN merchants m ON m.user_id = w.user_id
+                        WHERE w.id IN (:ids)
+                        """
+                )
+                .setParameter("ids", walletIds)
+                .getResultList();
+        Map<UUID, String> result = new LinkedHashMap<>();
+        for (Object[] row : rows) {
+            result.put((UUID) row[0], (String) row[1]);
+        }
+        return result;
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public Wallet lockWallet(UUID walletId) {
         applyLockTimeout();

@@ -176,6 +176,7 @@ public class TransferService {
                 tx.markPendingReview(now);
                 transactionRepository.save(tx);
                 fraudAlertService.createAlert(tx.getId(), holdViolation.get().ruleId(), "HIGH");
+                Map<UUID, String> names = walletMutationService.getWalletDisplayNamesByIds(List.of(sender.getId(), receiver.getId()));
                 return new TransactionResponseDto(
                         tx.getReference(),
                         tx.getType(),
@@ -189,7 +190,9 @@ public class TransferService {
                         null,
                         null,
                         tx.getCreatedAt(),
-                        null
+                        null,
+                        names.get(sender.getId()),
+                        names.get(receiver.getId())
                 );
             }
 
@@ -219,6 +222,10 @@ public class TransferService {
                 new LedgerLine(receiverAcc.getId(), EntryType.CREDIT, amount, "INR", receiver.getBalance(), "Transfer from " + sender.getWalletCode())
         )));
 
+        Map<UUID, String> names = walletMutationService.getWalletDisplayNamesByIds(List.of(sender.getId(), receiver.getId()));
+        String senderName = names.getOrDefault(sender.getId(), sender.getWalletCode());
+        String receiverName = names.getOrDefault(receiver.getId(), receiver.getWalletCode());
+
         outboxEventService.enqueueTransactionEvent(
                 "TRANSACTION",
                 tx.getId(),
@@ -229,12 +236,12 @@ public class TransferService {
                         new FinancialEventPayload.NotificationTarget(
                                 sender.getUserId(),
                                 "Transfer Sent",
-                                "Sent INR " + MoneyUtils.format(amount) + " to " + receiver.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                                "Sent INR " + MoneyUtils.format(amount) + " to " + receiverName + " (Ref: " + tx.getReference() + ")."
                         ),
                         new FinancialEventPayload.NotificationTarget(
                                 receiver.getUserId(),
                                 "Transfer Received",
-                                "Received INR " + MoneyUtils.format(amount) + " from " + sender.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                                "Received INR " + MoneyUtils.format(amount) + " from " + senderName + " (Ref: " + tx.getReference() + ")."
                         )
                 )
         );
@@ -252,7 +259,9 @@ public class TransferService {
                 null,
                 null,
                 tx.getCreatedAt(),
-                tx.getCompletedAt()
+                tx.getCompletedAt(),
+                senderName,
+                receiverName
         );
     }
 

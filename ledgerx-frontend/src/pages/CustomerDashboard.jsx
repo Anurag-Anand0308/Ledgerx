@@ -172,7 +172,7 @@ export function CustomerDashboard() {
         kind: isHeld ? 'warn' : 'ok',
         text: isHeld
           ? `Transfer held for review (Ref: ${res.data.reference}). An administrator will review it shortly.`
-          : `Sent ${formatInr(res.data.amount)} to ${res.data.targetWalletCode} (Ref: ${res.data.reference})`,
+          : `Sent ${formatInr(res.data.amount)} to ${res.data.targetDisplayName || transferForm.maskedName || 'recipient'} (Ref: ${res.data.reference})`,
       });
       setTransferForm({ identifier: '', recipientWalletCode: '', maskedName: '', amount: '', description: '' });
       await refreshAll();
@@ -213,7 +213,10 @@ export function CustomerDashboard() {
         },
         { headers: { 'Idempotency-Key': newIdempotencyKey() } }
       );
-      setBanner({ kind: 'ok', text: `Paid ${formatInr(res.data.amount)} to merchant (Ref: ${res.data.reference})` });
+      setBanner({
+        kind: 'ok',
+        text: `Paid ${formatInr(res.data.amount)} to ${res.data.targetDisplayName || qrForm.resolved?.merchantBusinessName || 'merchant'} (Ref: ${res.data.reference})`,
+      });
       setQrForm({ qrToken: '', resolved: null, amount: '', description: '' });
       await refreshAll();
     } catch (err) {

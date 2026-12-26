@@ -15,7 +15,6 @@ import com.ledgerx.user.entity.UserRole;
 import com.ledgerx.wallet.entity.Wallet;
 import com.ledgerx.wallet.service.WalletMutationService;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,7 +46,6 @@ public class TransactionQueryService {
     private final WalletMutationService walletMutationService;
     private final LedgerPostingService ledgerPostingService;
     private final CsvStatementExporter csvStatementExporter;
-    private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
 
     public TransactionQueryService(
@@ -55,14 +53,12 @@ public class TransactionQueryService {
             WalletMutationService walletMutationService,
             LedgerPostingService ledgerPostingService,
             CsvStatementExporter csvStatementExporter,
-            JdbcTemplate jdbcTemplate,
             Clock clock
     ) {
         this.transactionRepository = transactionRepository;
         this.walletMutationService = walletMutationService;
         this.ledgerPostingService = ledgerPostingService;
         this.csvStatementExporter = csvStatementExporter;
-        this.jdbcTemplate = jdbcTemplate;
         this.clock = clock;
     }
 
@@ -227,22 +223,7 @@ public class TransactionQueryService {
                 ids.add(tx.getTargetWalletId());
             }
         }
-        if (ids.isEmpty()) {
-            return Map.of();
-        }
-        String placeholders = String.join(",", ids.stream().map(id -> "?").toList());
-        String sql = """
-                SELECT w.id, COALESCE(m.business_name, u.full_name) AS display_name
-                FROM wallets w
-                JOIN users u ON u.id = w.user_id
-                LEFT JOIN merchants m ON m.user_id = w.user_id
-                WHERE w.id IN (%s)
-                """.formatted(placeholders);
-        Map<UUID, String> result = new java.util.HashMap<>();
-        jdbcTemplate.query(sql, rs -> {
-            result.put(rs.getObject("id", UUID.class), rs.getString("display_name"));
-        }, ids.toArray());
-        return result;
+        return walletMutationService.getWalletDisplayNamesByIds(ids);
     }
 
     private TransactionResponseDto toDto(

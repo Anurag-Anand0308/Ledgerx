@@ -70,8 +70,8 @@ function firstName(name, fallback) {
 export function getTransactionHeadline(tx, viewerWalletCode) {
   if (!tx) return 'Transaction';
 
-  const srcName = tx.sourceDisplayName || tx.sourceWalletCode || 'System';
-  const tgtName = tx.targetDisplayName || tx.targetWalletCode || 'System';
+  const srcName = tx.sourceDisplayName || 'Sender';
+  const tgtName = tx.targetDisplayName || 'Recipient';
   const isOutgoing = viewerWalletCode && tx.sourceWalletCode === viewerWalletCode && tx.targetWalletCode !== viewerWalletCode;
   const isIncoming = viewerWalletCode && tx.targetWalletCode === viewerWalletCode && tx.sourceWalletCode !== viewerWalletCode;
 
@@ -81,17 +81,17 @@ export function getTransactionHeadline(tx, viewerWalletCode) {
     case 'WITHDRAWAL':
       return 'Withdrawal';
     case 'P2P_TRANSFER':
-      if (isOutgoing) return `Sent to ${firstName(tx.targetDisplayName, tx.targetWalletCode || 'Recipient')}`;
-      if (isIncoming) return `Received from ${firstName(tx.sourceDisplayName, tx.sourceWalletCode || 'Sender')}`;
+      if (isOutgoing) return `Sent to ${firstName(tx.targetDisplayName, 'Recipient')}`;
+      if (isIncoming) return `Received from ${firstName(tx.sourceDisplayName, 'Sender')}`;
       return `${firstName(srcName, 'Sender')} \u2192 ${firstName(tgtName, 'Recipient')}`;
     case 'MERCHANT_PAYMENT':
-      if (isOutgoing) return `Paid to ${tx.targetDisplayName || tx.targetWalletCode || 'Merchant'}`;
-      if (isIncoming) return `Payment from ${firstName(tx.sourceDisplayName, tx.sourceWalletCode || 'Customer')}`;
-      return `${firstName(srcName, 'Customer')} \u2192 ${tgtName}`;
+      if (isOutgoing) return `Paid to ${tx.targetDisplayName || 'Merchant'}`;
+      if (isIncoming) return `Payment from ${firstName(tx.sourceDisplayName, 'Customer')}`;
+      return `${firstName(srcName, 'Customer')} \u2192 ${tx.targetDisplayName || 'Merchant'}`;
     case 'REFUND':
-      if (isIncoming) return `Refund from ${tx.sourceDisplayName || tx.sourceWalletCode || 'Merchant'}`;
-      if (isOutgoing) return `Refund to ${firstName(tx.targetDisplayName, tx.targetWalletCode || 'Customer')}`;
-      return `Refund: ${srcName} \u2192 ${firstName(tgtName, 'Customer')}`;
+      if (isIncoming) return `Refund from ${tx.sourceDisplayName || 'Merchant'}`;
+      if (isOutgoing) return `Refund to ${firstName(tx.targetDisplayName, 'Customer')}`;
+      return `Refund: ${tx.sourceDisplayName || 'Merchant'} \u2192 ${firstName(tgtName, 'Customer')}`;
     case 'REVERSAL':
       if (isIncoming) return `Reversal from ${tx.sourceDisplayName || 'System'}`;
       if (isOutgoing) return `Reversal to ${firstName(tx.targetDisplayName, 'Customer')}`;

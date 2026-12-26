@@ -237,6 +237,9 @@ public class PaymentService {
                                 "Merchant receipt from " + customerWallet.getWalletCode())
                 )));
 
+                Map<UUID, String> names = walletMutationService.getWalletDisplayNamesByIds(List.of(customerWallet.getId()));
+                String customerName = names.getOrDefault(customerWallet.getId(), customerWallet.getWalletCode());
+
                 outboxEventService.enqueueTransactionEvent(
                         "TRANSACTION",
                         tx.getId(),
@@ -252,7 +255,7 @@ public class PaymentService {
                                 new FinancialEventPayload.NotificationTarget(
                                         merchant.getUserId(),
                                         "Payment Received",
-                                        "Received INR " + MoneyUtils.format(requestedAmount) + " from " + customerWallet.getWalletCode() + " (Ref: " + tx.getReference() + ")."
+                                        "Received INR " + MoneyUtils.format(requestedAmount) + " from " + customerName + " (Ref: " + tx.getReference() + ")."
                                 )
                         )
                 );
@@ -270,7 +273,9 @@ public class PaymentService {
                         null,
                         null,
                         tx.getCreatedAt(),
-                        tx.getCompletedAt()
+                        tx.getCompletedAt(),
+                        customerName,
+                        merchant.getBusinessName()
                 );
             }));
         } catch (LedgerXException ex) {
