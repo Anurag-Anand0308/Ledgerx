@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, extractApiError } from '../lib/api';
-import { formatInr, formatIst } from '../lib/format';
+import { formatInr, formatIst, getTransactionHeadline } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { TransactionDetailModal } from '../components/TransactionDetailModal';
 
@@ -274,10 +274,7 @@ export function AdminDashboard() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="py-2 pr-3">Reference</th>
-                  <th className="py-2 pr-3">Type</th>
-                  <th className="py-2 pr-3">Source</th>
-                  <th className="py-2 pr-3">Target</th>
+                  <th className="py-2 pr-3">Transaction</th>
                   <th className="py-2 pr-3">Amount</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2">Date (IST)</th>
@@ -286,7 +283,7 @@ export function AdminDashboard() {
               <tbody className="divide-y divide-slate-100">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={4} className="py-8 text-center text-slate-400">
                       No transactions recorded yet.
                     </td>
                   </tr>
@@ -298,25 +295,24 @@ export function AdminDashboard() {
                       className="cursor-pointer hover:bg-blue-50/50"
                       title="Inspect receipt & ledger entries"
                     >
-                      <td className="py-2.5 pr-3 font-mono text-xs font-medium text-blue-700">
-                        {tx.reference}
+                      <td className="py-2.5 pr-3">
+                        <p className="text-sm font-semibold text-slate-900">
+                          {getTransactionHeadline(tx, null)}
+                        </p>
+                        {tx.description && (
+                          <p className="text-xs text-slate-600">{tx.description}</p>
+                        )}
+                        <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                          {tx.reference}
+                        </p>
                       </td>
-                      <td className="py-2.5 pr-3 text-xs text-slate-600">
-                        {tx.type.replaceAll('_', ' ')}
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-500">
-                        {tx.sourceWalletCode || 'SYSTEM'}
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-500">
-                        {tx.targetWalletCode || 'SYSTEM'}
-                      </td>
-                      <td className="py-2.5 pr-3 font-semibold text-slate-900">
+                      <td className="py-2.5 pr-3 font-semibold tabular-nums whitespace-nowrap text-slate-900">
                         {formatInr(tx.amount)}
                       </td>
                       <td className="py-2.5 pr-3">
                         <StatusBadge status={tx.status} />
                       </td>
-                      <td className="py-2.5 text-xs text-slate-500">{formatIst(tx.createdAt)}</td>
+                      <td className="py-2.5 text-xs text-slate-500 whitespace-nowrap">{formatIst(tx.createdAt)}</td>
                     </tr>
                   ))
                 )}

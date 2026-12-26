@@ -84,11 +84,17 @@ public class AdminQueryService {
                 """
                 SELECT t.reference, t.type, t.status, t.amount, t.currency,
                        sw.wallet_code AS source_code, tw.wallet_code AS target_code,
+                       COALESCE(sm.business_name, su.full_name) AS source_name,
+                       COALESCE(tm.business_name, tu.full_name) AS target_name,
                        t.description, t.external_reference, t.failure_code,
                        t.created_at, t.completed_at
                 FROM transactions t
                 LEFT JOIN wallets sw ON sw.id = t.source_wallet_id
+                LEFT JOIN users su ON su.id = sw.user_id
+                LEFT JOIN merchants sm ON sm.user_id = sw.user_id
                 LEFT JOIN wallets tw ON tw.id = t.target_wallet_id
+                LEFT JOIN users tu ON tu.id = tw.user_id
+                LEFT JOIN merchants tm ON tm.user_id = tw.user_id
                 ORDER BY t.created_at DESC
                 LIMIT ?
                 """,
@@ -107,7 +113,9 @@ public class AdminQueryService {
                             rs.getString("external_reference"),
                             rs.getString("failure_code"),
                             rs.getTimestamp("created_at").toInstant(),
-                            completed == null ? null : completed.toInstant()
+                            completed == null ? null : completed.toInstant(),
+                            rs.getString("source_name"),
+                            rs.getString("target_name")
                     );
                 },
                 safeLimit

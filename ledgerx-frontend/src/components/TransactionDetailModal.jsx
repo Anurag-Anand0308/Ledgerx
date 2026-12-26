@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle2, Copy, Receipt, RotateCcw, X } from 'lucide-react';
 import { api, extractApiError } from '../lib/api';
-import { formatInr, formatIst, getSignedAmountDisplay } from '../lib/format';
+import { formatInr, formatIst, getSignedAmountDisplay, getTransactionHeadline } from '../lib/format';
 import { StatusBadge } from './StatusBadge';
 
 export function TransactionDetailModal({ reference, viewerWalletCode = null, isAdmin = false, onClose, onReversed }) {
@@ -155,7 +155,7 @@ export function TransactionDetailModal({ reference, viewerWalletCode = null, isA
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    {tx.type.replaceAll('_', ' ')}
+                    {getTransactionHeadline(tx, isAdmin ? null : viewerWalletCode)}
                   </p>
                   {(() => {
                     const amt = isAdmin
@@ -183,12 +183,18 @@ export function TransactionDetailModal({ reference, viewerWalletCode = null, isA
 
               <div className="grid gap-3 text-sm sm:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Source Wallet</p>
-                  <p className="mt-1 font-mono text-xs text-slate-800">{tx.sourceWalletCode || 'System Clearing'}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">From</p>
+                  <p className="mt-1 text-xs font-medium text-slate-900">{tx.sourceDisplayName || 'System Clearing'}</p>
+                  {tx.sourceWalletCode && (
+                    <p className="font-mono text-[11px] text-slate-500">{tx.sourceWalletCode}</p>
+                  )}
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Target Wallet</p>
-                  <p className="mt-1 font-mono text-xs text-slate-800">{tx.targetWalletCode || 'System Clearing'}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">To</p>
+                  <p className="mt-1 text-xs font-medium text-slate-900">{tx.targetDisplayName || 'System Clearing'}</p>
+                  {tx.targetWalletCode && (
+                    <p className="font-mono text-[11px] text-slate-500">{tx.targetWalletCode}</p>
+                  )}
                 </div>
                 <div className="rounded-xl border border-slate-200 p-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Created (IST)</p>

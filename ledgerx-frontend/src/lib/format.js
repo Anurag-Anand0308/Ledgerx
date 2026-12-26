@@ -56,3 +56,47 @@ export function getSignedAmountDisplay(tx, viewerWalletCode) {
   }
   return { text: base, className: 'text-slate-900', direction: 'none' };
 }
+
+function firstName(name, fallback) {
+  const trimmed = (name || '').trim();
+  if (!trimmed) return fallback;
+  return trimmed.split(/\s+/)[0];
+}
+
+/**
+ * Human-readable "who & why" headline for transaction lists and receipts.
+ * Falls back gracefully to wallet code / type when display names are unavailable.
+ */
+export function getTransactionHeadline(tx, viewerWalletCode) {
+  if (!tx) return 'Transaction';
+
+  const srcName = tx.sourceDisplayName || tx.sourceWalletCode || 'System';
+  const tgtName = tx.targetDisplayName || tx.targetWalletCode || 'System';
+  const isOutgoing = viewerWalletCode && tx.sourceWalletCode === viewerWalletCode && tx.targetWalletCode !== viewerWalletCode;
+  const isIncoming = viewerWalletCode && tx.targetWalletCode === viewerWalletCode && tx.sourceWalletCode !== viewerWalletCode;
+
+  switch (tx.type) {
+    case 'DEPOSIT':
+      return 'Deposit to Wallet';
+    case 'WITHDRAWAL':
+      return 'Withdrawal';
+    case 'P2P_TRANSFER':
+      if (isOutgoing) return `Sent to ${firstName(tx.targetDisplayName, tx.targetWalletCode || 'Recipient')}`;
+      if (isIncoming) return `Received from ${firstName(tx.sourceDisplayName, tx.sourceWalletCode || 'Sender')}`;
+      return `${firstName(srcName, 'Sender')} \u2192 ${firstName(tgtName, 'Recipient')}`;
+    case 'MERCHANT_PAYMENT':
+      if (isOutgoing) return `Paid to ${tx.targetDisplayName || tx.targetWalletCode || 'Merchant'}`;
+      if (isIncoming) return `Payment from ${firstName(tx.sourceDisplayName, tx.sourceWalletCode || 'Customer')}`;
+      return `${firstName(srcName, 'Customer')} \u2192 ${tgtName}`;
+    case 'REFUND':
+      if (isIncoming) return `Refund from ${tx.sourceDisplayName || tx.sourceWalletCode || 'Merchant'}`;
+      if (isOutgoing) return `Refund to ${firstName(tx.targetDisplayName, tx.targetWalletCode || 'Customer')}`;
+      return `Refund: ${srcName} \u2192 ${firstName(tgtName, 'Customer')}`;
+    case 'REVERSAL':
+      if (isIncoming) return `Reversal from ${tx.sourceDisplayName || 'System'}`;
+      if (isOutgoing) return `Reversal to ${firstName(tx.targetDisplayName, 'Customer')}`;
+      return 'Reversal';
+    default:
+      return String(tx.type || 'Transaction').replaceAll('_', ' ');
+  }
+}

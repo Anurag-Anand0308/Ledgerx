@@ -12,7 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api, extractApiError, newIdempotencyKey } from '../lib/api';
-import { formatInr, formatIst, getSignedAmountDisplay } from '../lib/format';
+import { formatInr, formatIst, getSignedAmountDisplay, getTransactionHeadline } from '../lib/format';
 import { StatusBadge } from '../components/StatusBadge';
 import { TransactionDetailModal } from '../components/TransactionDetailModal';
 
@@ -521,8 +521,7 @@ export function MerchantDashboard() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="py-2 pr-3">Reference</th>
-                  <th className="py-2 pr-3">Type</th>
+                  <th className="py-2 pr-3">Transaction</th>
                   <th className="py-2 pr-3">Amount</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2">Date (IST)</th>
@@ -531,13 +530,14 @@ export function MerchantDashboard() {
               <tbody className="divide-y divide-slate-100">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-slate-400">
+                    <td colSpan={4} className="py-6 text-center text-slate-400">
                       No transactions yet.
                     </td>
                   </tr>
                 ) : (
                   transactions.map((tx) => {
                     const amt = getSignedAmountDisplay(tx, wallet?.walletCode);
+                    const headline = getTransactionHeadline(tx, wallet?.walletCode);
                     return (
                       <tr
                         key={tx.reference}
@@ -545,11 +545,12 @@ export function MerchantDashboard() {
                         className="cursor-pointer hover:bg-blue-50/50"
                         title="Click to view receipt"
                       >
-                        <td className="py-2.5 pr-3 font-mono text-xs font-medium text-blue-700">
-                          {tx.reference}
-                        </td>
-                        <td className="py-2.5 pr-3 text-xs text-slate-600">
-                          {tx.type.replaceAll('_', ' ')}
+                        <td className="py-2.5 pr-3">
+                          <p className="text-sm font-semibold text-slate-900">{headline}</p>
+                          {tx.description && (
+                            <p className="text-xs text-slate-600">{tx.description}</p>
+                          )}
+                          <p className="mt-0.5 font-mono text-[11px] text-slate-400">{tx.reference}</p>
                         </td>
                         <td className={`py-2.5 pr-3 font-semibold tabular-nums whitespace-nowrap ${amt.className}`}>
                           {amt.text}
@@ -557,7 +558,7 @@ export function MerchantDashboard() {
                         <td className="py-2.5 pr-3">
                           <StatusBadge status={tx.status} />
                         </td>
-                        <td className="py-2.5 text-xs text-slate-500">{formatIst(tx.createdAt)}</td>
+                        <td className="py-2.5 text-xs text-slate-500 whitespace-nowrap">{formatIst(tx.createdAt)}</td>
                       </tr>
                     );
                   })
