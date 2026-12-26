@@ -104,6 +104,7 @@
 - [x] Created `load-tests/p2p-transfer.js` (k6 smoke/steady script reading credentials from `__ENV`, unique `Idempotency-Key` per iteration; no synthetic numbers claimed)
 - [x] Created [DEPLOYMENT.md](DEPLOYMENT.md) (AWS EC2 sizing, Security Group rules, TLS, secrets, smoke tests, PostgreSQL backup/restore)
 - [x] Polished root [README.md](../README.md) with Mermaid architecture diagram, verified benchmark table, and quick-start options
+- [x] Added cross-role **Profile page** (`/profile`, `ledgerx-frontend/src/pages/ProfilePage.jsx`) wired to existing `GET`/`PATCH /api/v1/users/me`, `GET /api/v1/wallets/me`, and `GET /api/v1/merchants/me` — editable display name with live `AuthContext` header sync, masked mobile reveal toggle, and private/internal fields intentionally omitted (`vite build` green)
 
 ---
 

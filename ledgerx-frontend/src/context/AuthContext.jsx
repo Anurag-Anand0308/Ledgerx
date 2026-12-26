@@ -75,6 +75,10 @@ export function AuthProvider({ children }) {
     [applyAuthResponse]
   );
 
+  const updateFullName = useCallback((fullName) => {
+    setUser((prev) => (prev ? { ...prev, fullName } : prev));
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -84,7 +88,7 @@ export function AuthProvider({ children }) {
   }, [clearSession]);
 
   return (
-    <AuthContext.Provider value={{ user, bootstrapping, login, register, logout }}>
+    <AuthContext.Provider value={{ user, bootstrapping, login, register, logout, updateFullName }}>
       {children}
     </AuthContext.Provider>
   );

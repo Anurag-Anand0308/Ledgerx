@@ -6,6 +6,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { CustomerDashboard } from './pages/CustomerDashboard';
 import { MerchantDashboard } from './pages/MerchantDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { ProfilePage } from './pages/ProfilePage';
 
 function defaultHome(role) {
   if (role === 'MERCHANT') return '/merchant';
@@ -65,6 +66,14 @@ export default function App() {
         element={
           <ProtectedRoute allowedRoles={['ADMIN']}>
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute allowedRoles={['CUSTOMER', 'MERCHANT', 'ADMIN']}>
+            <ProfilePage />
           </ProtectedRoute>
         }
       />

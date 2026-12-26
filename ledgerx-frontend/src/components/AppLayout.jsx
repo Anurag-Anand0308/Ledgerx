@@ -1,5 +1,5 @@
-import { LogOut, ShieldCheck, Store, Wallet } from 'lucide-react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { LogOut, ShieldCheck, Store, UserCircle2, Wallet } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export function AppLayout({ children }) {
@@ -11,12 +11,14 @@ export function AppLayout({ children }) {
     navigate('/login');
   };
 
-  const navItems =
+  const homeItem =
     user?.role === 'CUSTOMER'
-      ? [{ to: '/dashboard', label: 'Wallet Dashboard', icon: Wallet }]
+      ? { to: '/dashboard', label: 'Wallet Dashboard', icon: Wallet }
       : user?.role === 'MERCHANT'
-        ? [{ to: '/merchant', label: 'Merchant Console', icon: Store }]
-        : [{ to: '/admin', label: 'Admin Console', icon: ShieldCheck }];
+        ? { to: '/merchant', label: 'Merchant Console', icon: Store }
+        : { to: '/admin', label: 'Admin Console', icon: ShieldCheck };
+
+  const navItems = [homeItem, { to: '/profile', label: 'Profile', icon: UserCircle2 }];
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -54,10 +56,17 @@ export function AppLayout({ children }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium text-slate-200">{user?.fullName}</p>
-              <p className="text-xs text-slate-400">{user?.role}</p>
-            </div>
+            <Link
+              to="/profile"
+              className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-right transition hover:bg-slate-900"
+              title="View and edit profile"
+            >
+              <div className="hidden sm:block">
+                <p className="text-sm font-medium text-slate-200">{user?.fullName}</p>
+                <p className="text-xs text-slate-400">{user?.role}</p>
+              </div>
+              <UserCircle2 className="h-5 w-5 text-emerald-400 sm:hidden" />
+            </Link>
             <button onClick={handleLogout} className="lx-btn-secondary !px-3 !py-2">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sign Out</span>
