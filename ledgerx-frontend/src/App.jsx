@@ -9,6 +9,7 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { ProfilePage } from './pages/ProfilePage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { TransactionsPage } from './pages/TransactionsPage';
+import { LandingPage } from './pages/LandingPage';
 
 function defaultHome(role) {
   if (role === 'MERCHANT') return '/merchant';
@@ -39,6 +40,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route
         path="/login"
         element={!bootstrapping && user ? <Navigate to={defaultHome(user.role)} replace /> : <LoginPage />}
@@ -90,7 +92,7 @@ export default function App() {
       />
       <Route
         path="*"
-        element={<Navigate to={user ? defaultHome(user.role) : '/login'} replace />}
+        element={<Navigate to={user ? defaultHome(user.role) : '/'} replace />}
       />
     </Routes>
   );
