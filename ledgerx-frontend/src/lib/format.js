@@ -57,21 +57,15 @@ export function getSignedAmountDisplay(tx, viewerWalletCode) {
   return { text: base, className: 'text-slate-900', direction: 'none' };
 }
 
-function firstName(name, fallback) {
-  const trimmed = (name || '').trim();
-  if (!trimmed) return fallback;
-  return trimmed.split(/\s+/)[0];
-}
-
 /**
  * Human-readable "who & why" headline for transaction lists and receipts.
- * Falls back gracefully to wallet code / type when display names are unavailable.
+ * Falls back gracefully to generic role labels when display names are unavailable.
  */
 export function getTransactionHeadline(tx, viewerWalletCode) {
   if (!tx) return 'Transaction';
 
-  const srcName = tx.sourceDisplayName || 'Sender';
-  const tgtName = tx.targetDisplayName || 'Recipient';
+  const srcName = (tx.sourceDisplayName || '').trim();
+  const tgtName = (tx.targetDisplayName || '').trim();
   const isOutgoing = viewerWalletCode && tx.sourceWalletCode === viewerWalletCode && tx.targetWalletCode !== viewerWalletCode;
   const isIncoming = viewerWalletCode && tx.targetWalletCode === viewerWalletCode && tx.sourceWalletCode !== viewerWalletCode;
 
@@ -81,20 +75,20 @@ export function getTransactionHeadline(tx, viewerWalletCode) {
     case 'WITHDRAWAL':
       return 'Withdrawal';
     case 'P2P_TRANSFER':
-      if (isOutgoing) return `Sent to ${firstName(tx.targetDisplayName, 'Recipient')}`;
-      if (isIncoming) return `Received from ${firstName(tx.sourceDisplayName, 'Sender')}`;
-      return `${firstName(srcName, 'Sender')} \u2192 ${firstName(tgtName, 'Recipient')}`;
+      if (isOutgoing) return `Sent to ${tgtName || 'Recipient'}`;
+      if (isIncoming) return `Received from ${srcName || 'Sender'}`;
+      return `${srcName || 'Sender'} \u2192 ${tgtName || 'Recipient'}`;
     case 'MERCHANT_PAYMENT':
-      if (isOutgoing) return `Paid to ${tx.targetDisplayName || 'Merchant'}`;
-      if (isIncoming) return `Payment from ${firstName(tx.sourceDisplayName, 'Customer')}`;
-      return `${firstName(srcName, 'Customer')} \u2192 ${tx.targetDisplayName || 'Merchant'}`;
+      if (isOutgoing) return `Paid to ${tgtName || 'Merchant'}`;
+      if (isIncoming) return `Payment from ${srcName || 'Customer'}`;
+      return `${srcName || 'Customer'} \u2192 ${tgtName || 'Merchant'}`;
     case 'REFUND':
-      if (isIncoming) return `Refund from ${tx.sourceDisplayName || 'Merchant'}`;
-      if (isOutgoing) return `Refund to ${firstName(tx.targetDisplayName, 'Customer')}`;
-      return `Refund: ${tx.sourceDisplayName || 'Merchant'} \u2192 ${firstName(tgtName, 'Customer')}`;
+      if (isIncoming) return `Refund from ${srcName || 'Merchant'}`;
+      if (isOutgoing) return `Refund to ${tgtName || 'Customer'}`;
+      return `Refund: ${srcName || 'Merchant'} \u2192 ${tgtName || 'Customer'}`;
     case 'REVERSAL':
-      if (isIncoming) return `Reversal from ${tx.sourceDisplayName || 'System'}`;
-      if (isOutgoing) return `Reversal to ${firstName(tx.targetDisplayName, 'Customer')}`;
+      if (isIncoming) return `Reversal from ${srcName || 'System'}`;
+      if (isOutgoing) return `Reversal to ${tgtName || 'Customer'}`;
       return 'Reversal';
     default:
       return String(tx.type || 'Transaction').replaceAll('_', ' ');
