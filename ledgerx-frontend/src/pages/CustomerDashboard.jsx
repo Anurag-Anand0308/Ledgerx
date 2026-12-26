@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowDownLeft,
+  ArrowRight,
   ArrowUpRight,
   Bell,
   CheckCheck,
   Copy,
-  Download,
   QrCode,
   RefreshCw,
   Search,
@@ -19,17 +20,8 @@ import { TransactionDetailModal } from '../components/TransactionDetailModal';
 
 export function CustomerDashboard() {
   const [wallet, setWallet] = useState(null);
-  const [txPage, setTxPage] = useState({ content: [], page: 0, totalPages: 1, totalElements: 0 });
-  const [filters, setFilters] = useState({
-    type: '',
-    status: '',
-    reference: '',
-    fromDate: '',
-    toDate: '',
-    minAmount: '',
-    maxAmount: '',
-  });
-  const [page, setPage] = useState(0);
+  const [recentTransactions, setRecentTransactions] = useState([]);
+  const [totalTransactions, setTotalTransactions] = useState(0);
 
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -56,23 +48,11 @@ export function CustomerDashboard() {
     setUnreadCount(cRes.data?.unreadCount || 0);
   }, []);
 
-  const buildTxParams = useCallback(() => {
-    const params = {};
-    if (filters.type) params.type = filters.type;
-    if (filters.status) params.status = filters.status;
-    if (filters.reference.trim()) params.reference = filters.reference.trim();
-    if (filters.fromDate) params.fromDate = new Date(`${filters.fromDate}T00:00:00+05:30`).toISOString();
-    if (filters.toDate) params.toDate = new Date(`${filters.toDate}T23:59:59.999+05:30`).toISOString();
-    if (filters.minAmount !== '') params.minAmount = filters.minAmount;
-    if (filters.maxAmount !== '') params.maxAmount = filters.maxAmount;
-    return params;
-  }, [filters]);
-
   const loadTransactions = useCallback(async () => {
-    const params = { page, size: 10, ...buildTxParams() };
-    const res = await api.get('/transactions', { params });
-    setTxPage(res.data);
-  }, [page, buildTxParams]);
+    const res = await api.get('/transactions', { params: { page: 0, size: 5 } });
+    setRecentTransactions(res.data?.content || []);
+    setTotalTransactions(res.data?.totalElements || 0);
+  }, []);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -223,22 +203,6 @@ export function CustomerDashboard() {
       setBanner({ kind: 'err', text: extractApiError(err) });
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handleExportCsv = async () => {
-    try {
-      const exportParams = { format: 'csv', ...buildTxParams() };
-      delete exportParams.reference;
-      const res = await api.get('/transactions/export', { params: exportParams, responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'ledgerx-statement.csv';
-      a.click();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      setBanner({ kind: 'err', text: extractApiError(err) });
     }
   };
 
@@ -446,86 +410,19 @@ export function CustomerDashboard() {
         </div>
       </div>
 
-      {/* Bottom Row: Transaction History + Notifications */}
+      {/* Bottom Row: Recent Transactions (5) + Notifications */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lx-card p-6 lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Transaction History</h2>
-              <p className="text-xs text-slate-500">{txPage.totalElements} total records</p>
+              <h2 className="text-lg font-semibold text-slate-900">Recent Transactions</h2>
+              <p className="text-xs text-slate-500">
+                Showing latest {recentTransactions.length} of {totalTransactions}
+              </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <input
-                value={filters.reference}
-                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, reference: e.target.value })); }}
-                placeholder="Search ref..."
-                className="lx-input !w-36 !py-1.5 font-mono text-xs"
-              />
-              <select value={filters.type} onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, type: e.target.value })); }} className="lx-input !w-auto !py-1.5 text-xs">
-                <option value="">All Types</option>
-                <option value="DEPOSIT">Deposit</option>
-                <option value="WITHDRAWAL">Withdrawal</option>
-                <option value="P2P_TRANSFER">P2P Transfer</option>
-                <option value="MERCHANT_PAYMENT">Merchant Payment</option>
-                <option value="REFUND">Refund</option>
-                <option value="REVERSAL">Reversal</option>
-              </select>
-              <select value={filters.status} onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, status: e.target.value })); }} className="lx-input !w-auto !py-1.5 text-xs">
-                <option value="">All Statuses</option>
-                <option value="SUCCESS">Success</option>
-                <option value="FAILED">Failed</option>
-                <option value="PENDING_REVIEW">Pending Review</option>
-                <option value="REVERSED">Reversed</option>
-              </select>
-              <button onClick={handleExportCsv} className="lx-btn-secondary !px-3 !py-1.5 text-xs">
-                <Download className="h-3.5 w-3.5" /> CSV
-              </button>
-            </div>
-          </div>
-
-          <div className="mb-3 grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-4">
-            <div>
-              <label className="lx-label !mb-1 !text-[10px]">From Date</label>
-              <input
-                type="date"
-                value={filters.fromDate}
-                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, fromDate: e.target.value })); }}
-                className="lx-input !py-1.5 text-xs"
-              />
-            </div>
-            <div>
-              <label className="lx-label !mb-1 !text-[10px]">To Date</label>
-              <input
-                type="date"
-                value={filters.toDate}
-                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, toDate: e.target.value })); }}
-                className="lx-input !py-1.5 text-xs"
-              />
-            </div>
-            <div>
-              <label className="lx-label !mb-1 !text-[10px]">Min INR</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                value={filters.minAmount}
-                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, minAmount: e.target.value })); }}
-                className="lx-input !py-1.5 text-xs"
-              />
-            </div>
-            <div>
-              <label className="lx-label !mb-1 !text-[10px]">Max INR</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="50000.00"
-                value={filters.maxAmount}
-                onChange={(e) => { setPage(0); setFilters((p) => ({ ...p, maxAmount: e.target.value })); }}
-                className="lx-input !py-1.5 text-xs"
-              />
-            </div>
+            <Link to="/transactions" className="lx-btn-secondary !px-3.5 !py-1.5 text-xs">
+              More <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           <div className="overflow-x-auto">
@@ -539,12 +436,12 @@ export function CustomerDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {txPage.content.length === 0 ? (
+                {recentTransactions.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-slate-400">No transactions yet.</td>
                   </tr>
                 ) : (
-                  txPage.content.map((tx) => {
+                  recentTransactions.map((tx) => {
                     const amt = getSignedAmountDisplay(tx, wallet?.walletCode);
                     const headline = getTransactionHeadline(tx, wallet?.walletCode);
                     return (
@@ -570,14 +467,6 @@ export function CustomerDashboard() {
                 )}
               </tbody>
             </table>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
-            <span>Page {txPage.page + 1} of {Math.max(1, txPage.totalPages)}</span>
-            <div className="flex gap-2">
-              <button disabled={page <= 0} onClick={() => setPage((p) => p - 1)} className="lx-btn-secondary !px-3 !py-1.5 text-xs">Prev</button>
-              <button disabled={txPage.last || page + 1 >= txPage.totalPages} onClick={() => setPage((p) => p + 1)} className="lx-btn-secondary !px-3 !py-1.5 text-xs">Next</button>
-            </div>
           </div>
         </div>
 

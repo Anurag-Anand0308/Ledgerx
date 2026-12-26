@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowRight,
   ArrowUpRight,
   Bell,
   CheckCheck,
   Copy,
-  Download,
   QrCode,
   RefreshCw,
   RotateCcw,
@@ -21,6 +22,7 @@ export function MerchantDashboard() {
   const [profile, setProfile] = useState(null);
   const [requests, setRequests] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [totalTransactions, setTotalTransactions] = useState(0);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedRef, setSelectedRef] = useState(null);
@@ -49,12 +51,13 @@ export function MerchantDashboard() {
     try {
       const [wRes, txRes, nRes, cRes] = await Promise.all([
         api.get('/wallets/me'),
-        api.get('/transactions', { params: { page: 0, size: 15 } }),
+        api.get('/transactions', { params: { page: 0, size: 5 } }),
         api.get('/notifications?limit=15'),
         api.get('/notifications/unread-count'),
       ]);
       setWallet(wRes.data);
       setTransactions(txRes.data?.content || []);
+      setTotalTransactions(txRes.data?.totalElements || 0);
       setNotifications(nRes.data || []);
       setUnreadCount(cRes.data?.unreadCount || 0);
 
@@ -168,25 +171,6 @@ export function MerchantDashboard() {
       setBanner({ kind: 'err', text: extractApiError(err) });
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handleExportCsv = async () => {
-    try {
-      const res = await api.get('/transactions/export', {
-        params: { format: 'csv' },
-        responseType: 'blob',
-      });
-      const url = window.URL.createObjectURL(
-        new Blob([res.data], { type: 'text/csv;charset=utf-8;' })
-      );
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'ledgerx-merchant-statement.csv';
-      a.click();
-      window.URL.revokeObjectURL(url);
-    } catch (err) {
-      setBanner({ kind: 'err', text: extractApiError(err) });
     }
   };
 
@@ -512,10 +496,15 @@ export function MerchantDashboard() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lx-card p-6 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Recent Merchant Transactions</h2>
-            <button onClick={handleExportCsv} className="lx-btn-secondary !px-3 !py-1.5 text-xs">
-              <Download className="h-3.5 w-3.5" /> Export CSV
-            </button>
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Recent Transactions</h2>
+              <p className="text-xs text-slate-500">
+                Showing latest {transactions.length} of {totalTransactions}
+              </p>
+            </div>
+            <Link to="/transactions" className="lx-btn-secondary !px-3.5 !py-1.5 text-xs">
+              More <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

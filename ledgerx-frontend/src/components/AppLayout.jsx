@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck, Store, UserCircle2, Wallet } from 'lucide-react';
+import { History, LogOut, ShieldCheck, Store, UserCircle2, Wallet } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Footer } from './Footer';
@@ -14,9 +14,15 @@ export function AppLayout({ children }) {
 
   const navItems =
     user?.role === 'CUSTOMER'
-      ? [{ to: '/dashboard', label: 'Wallet Dashboard', icon: Wallet }]
+      ? [
+          { to: '/dashboard', label: 'Wallet Dashboard', icon: Wallet },
+          { to: '/transactions', label: 'Transaction History', icon: History },
+        ]
       : user?.role === 'MERCHANT'
-        ? [{ to: '/merchant', label: 'Merchant Console', icon: Store }]
+        ? [
+            { to: '/merchant', label: 'Merchant Console', icon: Store },
+            { to: '/transactions', label: 'Transaction History', icon: History },
+          ]
         : [{ to: '/admin', label: 'Admin Console', icon: ShieldCheck }];
 
   return (
